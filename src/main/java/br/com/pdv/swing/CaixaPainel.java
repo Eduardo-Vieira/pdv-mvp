@@ -9,11 +9,12 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
+import java.awt.event.HierarchyEvent;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
@@ -23,8 +24,8 @@ import javax.swing.table.DefaultTableCellRenderer;
 
 final class CaixaPainel extends JPanel {
     private static final Color FUNDO_CATALOGO = new Color(237, 243, 247);
-    private static final Color FUNDO_PAGAMENTO = new Color(17, 42, 55);
-    private static final Color DESTAQUE = new Color(157, 245, 203);
+    private static final Color FUNDO_PAGAMENTO = new Color(20, 61, 67);
+    private static final Color DESTAQUE = new Color(184, 252, 218);
 
     private final PdvSwing janela;
     private final Catalogo catalogo;
@@ -37,9 +38,17 @@ final class CaixaPainel extends JPanel {
     private final JLabel rotuloTroco = new JLabel("Troco");
     private final JLabel troco = new JLabel();
     private final JLabel itens = new JLabel();
+    private final JLabel ultimoProduto = new JLabel("Aguardando produto");
+    private final JLabel precoUnitario = new JLabel();
+    private final JLabel precoItem = new JLabel();
+    private final JLabel subtotal = new JLabel();
+    private final JLabel situacao = new JLabel();
+    private final JLabel horario = new JLabel();
+    private final DateTimeFormatter formatoHora = DateTimeFormatter.ofPattern("dd/MM/yyyy  HH:mm:ss");
+    private final Timer relogio = new Timer(1000, e -> atualizarHorario());
     private BigDecimal totalAtual = BigDecimal.ZERO;
     private final javax.swing.table.DefaultTableModel modelo =
-            PdvSwing.tabela("Código", "Produto", "Quantidade", "Preço unitário", "Subtotal");
+            PdvSwing.tabela("Item", "Código", "Produto", "Qtd.", "Preço unit.", "Total");
     private final JTable tabela = new JTable(modelo);
 
     CaixaPainel(PdvSwing janela, Catalogo catalogo, FinalizarVenda finalizar) {
@@ -49,18 +58,42 @@ final class CaixaPainel extends JPanel {
         this.finalizar = finalizar;
         setBackground(FUNDO_CATALOGO);
         setBorder(BorderFactory.createEmptyBorder(14, 20, 16, 20));
-        add(montarItens(), BorderLayout.CENTER);
-        add(montarPagamento(), BorderLayout.EAST);
+        add(montarCabecalho(), BorderLayout.NORTH);
+        var operacao = new JPanel(new BorderLayout(14, 0));
+        operacao.setOpaque(false);
+        operacao.add(montarEntrada(), BorderLayout.WEST);
+        operacao.add(montarItens(), BorderLayout.CENTER);
+        add(operacao, BorderLayout.CENTER);
+        add(montarRodape(), BorderLayout.SOUTH);
 
         codigo.addActionListener(e -> janela.acionar(this::adicionar));
-        recebido.addActionListener(e -> janela.acionar(this::pagar));
+        recebido.addHierarchyListener(evento -> {
+            if ((evento.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && recebido.isShowing()) {
+                SwingUtilities.invokeLater(() -> {
+                    recebido.requestFocusInWindow();
+                    recebido.selectAll();
+                });
+            }
+        });
         recebido.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent evento) { atualizarTroco(); }
             @Override public void removeUpdate(DocumentEvent evento) { atualizarTroco(); }
             @Override public void changedUpdate(DocumentEvent evento) { atualizarTroco(); }
         });
         atalho("F2", this::focarCodigo);
-        atalho("F4", recebido::requestFocusInWindow);
+        atalho("F4", this::pagar);
+        atalho("F5", this::remover);
+        atalho("F7", this::cancelar);
+        addHierarchyListener(evento -> {
+            if ((evento.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
+                if (isShowing()) {
+                    atualizarHorario();
+                    relogio.start();
+                } else {
+                    relogio.stop();
+                }
+            }
+        });
         atualizarTabela();
     }
 
@@ -68,92 +101,119 @@ final class CaixaPainel extends JPanel {
         codigo.requestFocusInWindow();
     }
 
-    private JPanel montarItens() {
-        var painel = new JPanel(new BorderLayout(0, 12));
+    private JPanel montarCabecalho() {
+        var painel = new JPanel(new BorderLayout(0, 8));
         painel.setOpaque(false);
-        var entrada = new JPanel(new GridBagLayout());
-        entrada.setOpaque(false);
-        var restricoes = new GridBagConstraints();
-        restricoes.gridy = 0;
-        restricoes.fill = GridBagConstraints.HORIZONTAL;
-        restricoes.insets = new Insets(0, 0, 0, 8);
+        painel.add(horario, BorderLayout.NORTH);
+        horario.setHorizontalAlignment(SwingConstants.RIGHT);
+        ultimoProduto.setFont(ultimoProduto.getFont().deriveFont(Font.BOLD, 28f));
+        ultimoProduto.setForeground(Color.WHITE);
+        ultimoProduto.setOpaque(true);
+        ultimoProduto.setBackground(FUNDO_PAGAMENTO);
+        ultimoProduto.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        painel.add(ultimoProduto, BorderLayout.CENTER);
+        return painel;
+    }
+
+    private void atualizarHorario() {
+        horario.setText(formatoHora.format(LocalDateTime.now()));
+    }
+
+    private JPanel montarEntrada() {
+        var painel = new JPanel(new BorderLayout());
+        painel.setPreferredSize(new Dimension(235, 0));
+        painel.setBackground(Color.WHITE);
+        painel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
+        var campos = new JPanel();
+        campos.setOpaque(false);
+        campos.setLayout(new BoxLayout(campos, BoxLayout.Y_AXIS));
         codigo.setFont(codigo.getFont().deriveFont(18f));
-        restricoes.weightx = 1;
-        entrada.add(campo(new JLabel("Código de barras ou produto (F2)"), codigo), restricoes);
-        restricoes.gridx = 1;
-        restricoes.weightx = 0;
-        entrada.add(campo(new JLabel("Quantidade"), quantidade), restricoes);
-        restricoes.gridx = 2;
-        restricoes.anchor = GridBagConstraints.SOUTH;
-        restricoes.fill = GridBagConstraints.NONE;
-        restricoes.insets = new Insets(0, 0, 0, 0);
-        entrada.add(janela.botao("Adicionar", this::adicionar), restricoes);
-        painel.add(entrada, BorderLayout.NORTH);
+        campos.add(campo(new JLabel("Código (F2)"), codigo));
+        campos.add(Box.createVerticalStrut(8));
+        campos.add(campo(new JLabel("Quantidade"), quantidade));
+        campos.add(Box.createVerticalStrut(8));
+        campos.add(campo(new JLabel("Preço unitário do último item"), precoUnitario));
+        campos.add(Box.createVerticalStrut(8));
+        campos.add(campo(new JLabel("Total do último item"), precoItem));
+        campos.add(Box.createVerticalStrut(12));
+        var adicionar = janela.botao("Adicionar (Enter)", this::adicionar);
+        adicionar.setAlignmentX(LEFT_ALIGNMENT);
+        campos.add(adicionar);
+        painel.add(campos, BorderLayout.NORTH);
+        return painel;
+    }
+
+    private JPanel montarItens() {
+        var painel = new JPanel(new BorderLayout(0, 6));
+        painel.setOpaque(false);
+        var titulo = new JLabel("Itens da venda");
+        titulo.setLabelFor(tabela);
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 16f));
+        painel.add(titulo, BorderLayout.NORTH);
 
         tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabela.setFillsViewportHeight(true);
-        tabela.setRowHeight(32);
+        tabela.setRowHeight(30);
         tabela.setShowVerticalLines(false);
         tabela.getTableHeader().setReorderingAllowed(false);
-        tabela.getColumnModel().getColumn(0).setPreferredWidth(78);
-        tabela.getColumnModel().getColumn(1).setPreferredWidth(240);
-        tabela.getColumnModel().getColumn(2).setPreferredWidth(58);
+        tabela.getColumnModel().getColumn(0).setPreferredWidth(34);
+        tabela.getColumnModel().getColumn(1).setPreferredWidth(75);
+        tabela.getColumnModel().getColumn(2).setPreferredWidth(220);
+        tabela.getColumnModel().getColumn(3).setPreferredWidth(50);
         var numero = new DefaultTableCellRenderer();
         numero.setHorizontalAlignment(SwingConstants.RIGHT);
-        for (int coluna = 2; coluna <= 4; coluna++) {
+        for (int coluna : new int[]{0, 3, 4, 5}) {
             tabela.getColumnModel().getColumn(coluna).setCellRenderer(numero);
         }
         painel.add(new JScrollPane(tabela), BorderLayout.CENTER);
+        return painel;
+    }
 
-        var rodape = new JPanel(new BorderLayout());
+    private JPanel montarRodape() {
+        var rodape = new JPanel(new BorderLayout(0, 8));
         rodape.setOpaque(false);
-        rodape.add(itens, BorderLayout.WEST);
+        var resumo = new JPanel(new GridLayout(1, 2, 10, 0));
+        resumo.setOpaque(false);
+        resumo.add(cartaoResumo("Situação", situacao, Color.WHITE));
+        resumo.add(cartaoResumo("Subtotal", subtotal, DESTAQUE));
+        rodape.add(resumo, BorderLayout.CENTER);
+
         var acoes = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
         acoes.setOpaque(false);
-        acoes.add(janela.botao("Remover selecionado", this::remover));
-        acoes.add(janela.botao("Cancelar venda", this::cancelar));
-        rodape.add(acoes, BorderLayout.EAST);
-        painel.add(rodape, BorderLayout.SOUTH);
+        acoes.add(itens);
+        acoes.add(janela.botao("Remover item (F5)", this::remover));
+        acoes.add(janela.botao("Cancelar venda (F7)", this::cancelar));
+        var receber = janela.botao("Receber (F4)", this::pagar);
+        receber.setFont(receber.getFont().deriveFont(Font.BOLD));
+        acoes.add(receber);
+        rodape.add(acoes, BorderLayout.SOUTH);
+        return rodape;
+    }
+
+    private JPanel cartaoResumo(String texto, JLabel valor, Color cor) {
+        var painel = new JPanel(new BorderLayout(0, 4));
+        painel.setBackground(FUNDO_PAGAMENTO);
+        painel.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
+        var rotulo = new JLabel(texto);
+        rotulo.setForeground(Color.WHITE);
+        valor.setFont(valor.getFont().deriveFont(Font.BOLD, 25f));
+        valor.setForeground(cor);
+        painel.add(rotulo, BorderLayout.NORTH);
+        painel.add(valor, BorderLayout.CENTER);
         return painel;
     }
 
     private JPanel montarPagamento() {
-        var painel = new JPanel(new BorderLayout(0, 18));
-        painel.setPreferredSize(new Dimension(270, 0));
-        painel.setBackground(FUNDO_PAGAMENTO);
-        painel.setBorder(BorderFactory.createEmptyBorder(22, 18, 22, 18));
-
-        var valores = new JPanel();
-        valores.setOpaque(false);
-        valores.setLayout(new BoxLayout(valores, BoxLayout.Y_AXIS));
-        var rotuloTotal = new JLabel("Total a pagar");
-        rotuloTotal.setForeground(Color.WHITE);
-        total.setForeground(DESTAQUE);
-        total.setFont(total.getFont().deriveFont(Font.BOLD, 36f));
-        valores.add(rotuloTotal);
-        valores.add(Box.createVerticalStrut(6));
-        valores.add(total);
-        valores.add(Box.createVerticalStrut(26));
-
+        var painel = new JPanel(new GridLayout(0, 1, 0, 10));
+        total.setFont(total.getFont().deriveFont(Font.BOLD, 24f));
+        total.setText(PdvSwing.moeda(totalAtual));
         recebido.setFont(recebido.getFont().deriveFont(20f));
-        var rotuloRecebido = new JLabel("Recebido em dinheiro (F4)");
-        rotuloRecebido.setForeground(Color.WHITE);
-        var campoRecebido = campo(rotuloRecebido, recebido);
-        campoRecebido.setAlignmentX(LEFT_ALIGNMENT);
-        valores.add(campoRecebido);
-        valores.add(Box.createVerticalStrut(24));
-        rotuloTroco.setForeground(Color.WHITE);
-        troco.setForeground(DESTAQUE);
-        troco.setFont(troco.getFont().deriveFont(Font.BOLD, 26f));
-        valores.add(rotuloTroco);
-        valores.add(Box.createVerticalStrut(6));
-        valores.add(troco);
-        painel.add(valores, BorderLayout.NORTH);
-
-        var pagar = janela.botao("Finalizar venda", this::pagar);
-        pagar.setFont(pagar.getFont().deriveFont(Font.BOLD, 16f));
-        pagar.setPreferredSize(new Dimension(0, 50));
-        painel.add(pagar, BorderLayout.SOUTH);
+        troco.setFont(troco.getFont().deriveFont(Font.BOLD, 20f));
+        painel.add(campo(new JLabel("Total a pagar"), total));
+        painel.add(campo(new JLabel("Recebido em dinheiro"), recebido));
+        painel.add(campo(rotuloTroco, troco));
+        atualizarTroco();
         return painel;
     }
 
@@ -184,6 +244,7 @@ final class CaixaPainel extends JPanel {
         }, item -> {
             carrinho.add(item);
             atualizarTabela();
+            tabela.scrollRectToVisible(tabela.getCellRect(tabela.getRowCount() - 1, 0, true));
             codigo.setText("");
             quantidade.setValue(1);
             codigo.requestFocusInWindow();
@@ -210,7 +271,24 @@ final class CaixaPainel extends JPanel {
         if (carrinho.isEmpty()) {
             throw new IllegalArgumentException("Adicione pelo menos um produto.");
         }
-        var valor = PdvSwing.valor(recebido.getText());
+        var painel = montarPagamento();
+        while (JOptionPane.showConfirmDialog(this, painel, "Receber pagamento",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            try {
+                var valor = PdvSwing.valor(recebido.getText());
+                if (valor.compareTo(totalAtual) < 0) {
+                    throw new IllegalArgumentException("Pagamento insuficiente.");
+                }
+                registrarPagamento(valor);
+                return;
+            } catch (IllegalArgumentException e) {
+                JOptionPane.showMessageDialog(this, e.getMessage(), "Pagamento", JOptionPane.WARNING_MESSAGE);
+            }
+        }
+        focarCodigo();
+    }
+
+    private void registrarPagamento(BigDecimal valor) {
         var itens = List.copyOf(carrinho);
         janela.consultar(() -> finalizar.executar(itens, valor), resultado -> {
             limpar();
@@ -230,12 +308,27 @@ final class CaixaPainel extends JPanel {
 
     private void atualizarTabela() {
         modelo.setRowCount(0);
+        int numero = 1;
         for (var item : carrinho) {
-            modelo.addRow(new Object[]{item.produto().codigo(), item.produto().nome(), item.quantidade(),
+            modelo.addRow(new Object[]{numero++, item.produto().codigo(), item.produto().nome(), item.quantidade(),
                     PdvSwing.moeda(item.produto().preco()), PdvSwing.moeda(item.subtotal())});
         }
         totalAtual = Venda.totalizar(carrinho);
-        total.setText(PdvSwing.moeda(totalAtual));
+        subtotal.setText(PdvSwing.moeda(totalAtual));
+        if (carrinho.isEmpty()) {
+            situacao.setText("Caixa disponível");
+            ultimoProduto.setText("Aguardando produto");
+            ultimoProduto.setToolTipText(null);
+            precoUnitario.setText("—");
+            precoItem.setText("—");
+        } else {
+            var ultimo = carrinho.getLast();
+            situacao.setText("Venda em andamento");
+            ultimoProduto.setText(ultimo.produto().nome());
+            ultimoProduto.setToolTipText(ultimo.produto().nome());
+            precoUnitario.setText(PdvSwing.moeda(ultimo.produto().preco()));
+            precoItem.setText(PdvSwing.moeda(ultimo.subtotal()));
+        }
         long unidades = carrinho.stream().mapToLong(ItemVenda::quantidade).sum();
         itens.setText(unidades + (unidades == 1 ? " unidade" : " unidades"));
         atualizarTroco();

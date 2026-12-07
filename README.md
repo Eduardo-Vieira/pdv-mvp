@@ -2,7 +2,7 @@
 
 Aplicativo de caixa com **Java SE 21, Swing e MySQL 8.4**. O menu inicial abre as telas de Caixa, Produtos e Vendas.
 
-- **Caixa** — adicione produtos pelo código com Enter, informe a quantidade, remova itens ou cancele o carrinho. Use F2 para focar o código e F4 para focar o valor recebido. O painel de pagamento mostra o total e calcula o troco conforme você digita. Ao receber em dinheiro, o sistema calcula o troco e grava a venda junto com a baixa de estoque.
+- **Caixa** — adicione produtos pelo código com Enter, informe a quantidade, remova itens ou cancele o carrinho. O último item aparece na faixa superior e o subtotal da venda no rodapé. Use F2 para focar o código, F4 para abrir o pagamento, F5 para remover o item selecionado e F7 para cancelar. A janela de pagamento calcula o troco conforme você digita. Ao receber em dinheiro, o sistema calcula o troco e grava a venda junto com a baixa de estoque.
 - **Produtos** — procure por código ou nome, cadastre produtos, edite nome e preço e registre entradas ou saídas de estoque. Para dar entrada em 10 unidades, informe `10`. Para retirar 3, informe `-3`.
 - **Vendas** — consulte as últimas 100 vendas e abra os itens com os nomes e preços praticados na data da operação.
 
