@@ -106,7 +106,7 @@ final class CaixaPainel extends JPanel {
         atalho("F4", this::pagar);
         atalho("F5", this::remover);
         atalho("F7", this::cancelar);
-        atalho("F11", logo::escolher);
+        atalho("F10", logo::escolher);
         addHierarchyListener(evento -> {
             if ((evento.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
                 if (isShowing()) {

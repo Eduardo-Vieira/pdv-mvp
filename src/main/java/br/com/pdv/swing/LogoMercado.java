@@ -27,7 +27,7 @@ final class LogoMercado extends JPanel {
     private final Preferences preferencias = Preferences.userNodeForPackage(LogoMercado.class);
     private final PdvSwing janela;
     private final JLabel imagem = new JLabel("Logo do mercado", SwingConstants.CENTER);
-    private final JLabel atalho = new JLabel("F11 · Escolher logo", SwingConstants.CENTER);
+    private final JLabel atalho = new JLabel("F10 · Escolher logo", SwingConstants.CENTER);
     private BufferedImage original;
 
     LogoMercado(PdvSwing janela) {
@@ -56,7 +56,7 @@ final class LogoMercado extends JPanel {
             try {
                 mostrarLogo(carregar(new File(caminho)));
             } catch (IllegalArgumentException e) {
-                imagem.setToolTipText("Imagem anterior indisponível. Pressione F11 para escolher novamente.");
+                imagem.setToolTipText("Imagem anterior indisponível. Pressione F10 para escolher novamente.");
             }
         }
     }
@@ -81,7 +81,7 @@ final class LogoMercado extends JPanel {
         imagem.setIcon(null);
         imagem.setText(null);
         imagem.setToolTipText(null);
-        atalho.setText("F11 · Alterar logo");
+        atalho.setText("F10 · Alterar logo");
         ajustarImagem();
     }
 

@@ -58,7 +58,7 @@ Para abrir a interface de terminal:
 mvn -Dpdv.classe.principal=br.com.pdv.terminal.PdvTerminal compile exec:java
 ```
 
-Na tela **Caixa**, pressione **F11** para escolher ou trocar a logo do mercado. A imagem PNG ou JPG aparece ao lado do painel de código e quantidade. O PDV guarda a escolha neste computador e lê a imagem do local selecionado.
+Na tela **Caixa**, pressione **F10** para escolher ou trocar a logo do mercado. A imagem PNG ou JPG aparece ao lado do painel de código e quantidade. O PDV guarda a escolha neste computador e lê a imagem do local selecionado.
 
 ## Testar
 
