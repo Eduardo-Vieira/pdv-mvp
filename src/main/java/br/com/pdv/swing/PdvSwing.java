@@ -8,6 +8,7 @@ import br.com.pdv.infraestrutura.DiagnosticoMySql;
 import br.com.pdv.infraestrutura.HistoricoVendasJdbc;
 import br.com.pdv.infraestrutura.PdvJdbc;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.CardLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -47,32 +48,35 @@ public final class PdvSwing {
         var cadastro = new CadastroProdutosJdbc(fonte);
         var bandeiras = new CadastroBandeirasJdbc(fonte);
         var caixa = new CaixaPainel(this, vendas, cadastro, bandeiras, new FinalizarVenda(vendas));
-        var voltar = botao("Voltar ao menu", () -> layout.show(telas, "Menu"));
-        var cabecalho = new JPanel(new BorderLayout(16, 0));
-        cabecalho.setBorder(BorderFactory.createEmptyBorder(14, 20, 10, 20));
-        var titulo = new JLabel("PDV");
-        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 22f));
-        cabecalho.add(titulo, BorderLayout.WEST);
-        cabecalho.add(voltar, BorderLayout.EAST);
+        var cabecalho = new JPanel(new BorderLayout(18, 0));
+        cabecalho.setBackground(Color.WHITE);
+        cabecalho.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(215, 224, 229)),
+                BorderFactory.createEmptyBorder(8, 20, 8, 20)));
+        var titulo = new JLabel();
+        titulo.setForeground(new Color(22, 44, 59));
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 19f));
+        Consumer<String> navegar = tela -> {
+            titulo.setText(tela);
+            cabecalho.setVisible(!"Menu".equals(tela));
+            layout.show(telas, tela);
+        };
+        cabecalho.add(botao("Voltar ao menu", () -> navegar.accept("Menu")), BorderLayout.WEST);
+        cabecalho.add(titulo, BorderLayout.CENTER);
+        cabecalho.setVisible(false);
         var menu = new MenuPainel(
                 botao("Abrir caixa", () -> {
-                    layout.show(telas, "Caixa");
+                    navegar.accept("Caixa");
                     caixa.focarCodigo();
                 }),
-                botao("Cadastro de produtos", () -> layout.show(telas, "Produtos")),
-                botao("Histórico de vendas", () -> layout.show(telas, "Vendas")),
-                botao("Cadastro de bandeiras", () -> layout.show(telas, "Bandeiras")));
+                botao("Cadastro de produtos", () -> navegar.accept("Produtos")),
+                botao("Histórico de vendas", () -> navegar.accept("Vendas")),
+                botao("Cadastro de bandeiras", () -> navegar.accept("Bandeiras")));
         telas.add(menu, "Menu");
         telas.add(caixa, "Caixa");
         telas.add(new ProdutosPainel(this, cadastro), "Produtos");
         telas.add(new VendasPainel(this, new HistoricoVendasJdbc(fonte)), "Vendas");
         telas.add(new BandeirasPainel(this, bandeiras), "Bandeiras");
-        menu.addHierarchyListener(evento -> {
-            if ((evento.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
-                voltar.setVisible(!menu.isShowing());
-            }
-        });
-        voltar.setVisible(false);
         janela.add(cabecalho, BorderLayout.NORTH);
         janela.add(telas, BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(6, 12, 8, 12));
