@@ -3,6 +3,7 @@ package br.com.pdv.infraestrutura;
 import br.com.pdv.aplicacao.CadastroProdutos.Saldo;
 import br.com.pdv.aplicacao.EstoqueInsuficiente;
 import br.com.pdv.aplicacao.FinalizarVenda;
+import br.com.pdv.dominio.DadosCartao;
 import br.com.pdv.dominio.FormaPagamento;
 import br.com.pdv.dominio.ItemVenda;
 import br.com.pdv.dominio.Produto;
@@ -37,8 +38,9 @@ class CadastroProdutosJdbcTest {
 
             var paraVenda = vendas.buscar(codigo).orElseThrow();
             var recebido = new BigDecimal(forma == FormaPagamento.DINHEIRO ? "20.00" : "17.00");
+            var cartao = forma == FormaPagamento.CARTAO ? new DadosCartao("  Alelo  ", true) : null;
             vendaId = new FinalizarVenda(vendas).executar(
-                    List.of(new ItemVenda(paraVenda, 2)), forma, recebido).id();
+                    List.of(new ItemVenda(paraVenda, 2)), forma, recebido, cartao).id();
             var editado = new Produto(codigo, "Café especial", new BigDecimal("9.90"));
             cadastro.atualizar(editado);
             cadastro.ajustarEstoque(codigo, -1);
@@ -49,6 +51,8 @@ class CadastroProdutosJdbcTest {
             assertEquals(vendaId, resumo.id());
             assertEquals(new BigDecimal("17.00"), resumo.total());
             assertEquals(forma, resumo.formaPagamento());
+            assertEquals(cartao == null ? null : "Alelo", resumo.bandeiraCartao());
+            assertEquals(cartao == null ? null : Boolean.TRUE, resumo.cartaoBeneficio());
             assertEquals(recebido, resumo.recebido());
             assertEquals(recebido.subtract(resumo.total()), resumo.troco());
             var item = historico.listarItens(vendaId).getFirst();

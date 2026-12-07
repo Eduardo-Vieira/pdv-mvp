@@ -19,13 +19,13 @@ public final class DiagnosticoMySql {
             consulta.setQueryTimeout(5);
             var ausentes = new ArrayList<String>();
             for (String tabela : List.of("produto", "venda", "item_venda")) {
-                String coluna = tabela.equals("venda") ? "forma_pagamento" : "1";
+                String coluna = tabela.equals("venda") ? "forma_pagamento, bandeira_cartao, cartao_beneficio" : "1";
                 try (var linhas = consulta.executeQuery("SELECT " + coluna + " FROM " + tabela + " LIMIT 0")) {
                     // O MySQL valida a tabela e o acesso sem retornar dados.
                 } catch (SQLException e) {
                     if (e.getErrorCode() == 1054 && tabela.equals("venda")) {
                         return new Resultado("Conexão estabelecida. Atualize o banco com "
-                                + "sql/03-forma-pagamento.sql.", false);
+                                + "sql/03-forma-pagamento.sql e sql/04-dados-cartao.sql.", false);
                     }
                     if (e.getErrorCode() != 1146 && e.getErrorCode() != 1109) {
                         return new Resultado("Conexão estabelecida, mas não foi possível consultar a tabela "

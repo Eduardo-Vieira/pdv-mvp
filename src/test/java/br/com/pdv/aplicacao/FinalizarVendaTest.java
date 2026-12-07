@@ -1,5 +1,6 @@
 package br.com.pdv.aplicacao;
 
+import br.com.pdv.dominio.DadosCartao;
 import br.com.pdv.dominio.FormaPagamento;
 import br.com.pdv.dominio.ItemVenda;
 import br.com.pdv.dominio.Produto;
@@ -14,6 +15,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class FinalizarVendaTest {
     private final Produto cafe = new Produto("1001", "Café", new BigDecimal("18.90"));
     private final Produto leite = new Produto("1002", "Leite", new BigDecimal("6.50"));
+
+    @Test
+    void exigeBandeiraEmPagamentosComCartao() {
+        var finalizar = new FinalizarVenda(venda -> fail("O repositório não deve ser chamado."));
+        var itens = List.of(new ItemVenda(cafe, 1));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> finalizar.executar(itens, FormaPagamento.CARTAO, new BigDecimal("18.90")));
+        assertThrows(IllegalArgumentException.class, () -> new DadosCartao("  ", false));
+    }
 
     @Test
     void rejeitaTrocoEmPagamentosComCartaoOuPix() {

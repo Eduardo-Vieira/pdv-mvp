@@ -2,7 +2,7 @@
 
 Aplicativo de caixa com **Java SE 21, Swing e MySQL 8.4**. O menu inicial abre as telas de Caixa, Produtos e Vendas.
 
-- **Caixa** — adicione produtos pelo código numérico com Enter, informe uma quantidade inteira positiva, remova itens ou cancele o carrinho. O último item aparece na faixa superior e o subtotal da venda no rodapé. Use Q para focar a quantidade, F2 para focar o código, F3 para consultar produtos por nome ou código, F4 para abrir o pagamento, F5 para remover o item selecionado e F7 para cancelar. A consulta preenche o código do produto selecionado. Pressione Enter no caixa para adicioná-lo à venda. A janela de pagamento permite escolher Dinheiro, Cartão ou Pix e calcula o troco nas vendas em dinheiro. Na janela de pagamento, use F1 para Dinheiro, F2 para Cartão e F3 para Pix. Use Tab para navegar entre os controles e Enter para confirmar. Para cartão e Pix, o operador confirma manualmente o pagamento realizado fora do PDV. Ao receber em dinheiro, o sistema calcula o troco e grava a venda junto com a baixa de estoque.
+- **Caixa** — adicione produtos pelo código numérico com Enter, informe uma quantidade inteira positiva, remova itens ou cancele o carrinho. O último item aparece na faixa superior e o subtotal da venda no rodapé. Use Q para focar a quantidade, F2 para focar o código, F3 para consultar produtos por nome ou código, F4 para abrir o pagamento, F5 para remover o item selecionado e F7 para cancelar. A consulta preenche o código do produto selecionado. Pressione Enter no caixa para adicioná-lo à venda. A janela de pagamento permite escolher Dinheiro, Cartão ou Pix e calcula o troco nas vendas em dinheiro. Na janela de pagamento, use F1 para Dinheiro, F2 para Cartão e F3 para Pix. Use Tab para navegar entre os controles e Enter para confirmar. Em Cartão, informe a bandeira e marque **Cartão benefício** quando for o caso. Esses dados aparecem no histórico. Para cartão e Pix, o operador confirma manualmente o pagamento realizado fora do PDV. Ao receber em dinheiro, o sistema calcula o troco e grava a venda junto com a baixa de estoque.
 - **Produtos** — procure por código ou nome, cadastre produtos, edite nome e preço e registre entradas ou saídas de estoque. Para dar entrada em 10 unidades, informe `10`. Para retirar 3, informe `-3`.
 - **Vendas** — consulte as últimas 100 vendas e abra os itens com os nomes e preços praticados na data da operação.
 
@@ -20,9 +20,10 @@ O script cria as tabelas ausentes. Se já usava uma versão anterior do PDV, atu
 
 ```sh
 docker exec -i NOME_DO_CONTAINER mysql -u admin db_dev < sql/03-forma-pagamento.sql
+docker exec -i NOME_DO_CONTAINER mysql -u admin db_dev < sql/04-dados-cartao.sql
 ```
 
-O script preserva os registros e classifica as vendas anteriores como Dinheiro. Se o seu usuário tem senha, execute o script com as credenciais configuradas para esse servidor. Para abrir a interface Swing:
+Os scripts preservam os registros. A primeira atualização identifica como Dinheiro as vendas feitas antes da escolha de pagamento. As vendas antigas em cartão ficam com bandeira e benefício em branco. Se o seu usuário tem senha, execute o script com as credenciais configuradas para esse servidor. Para abrir a interface Swing:
 
 ```sh
 mvn compile exec:java
@@ -66,7 +67,7 @@ Na tela **Caixa**, pressione **F10** para escolher ou trocar a logo do mercado. 
 mvn test
 ```
 
-Para atualizar um volume de demonstração já existente, execute `docker compose exec -T mysql mysql -u pdv -ppdv_local pdv < sql/03-forma-pagamento.sql`.
+Para atualizar um volume de demonstração já existente, execute os dois scripts de atualização com `docker compose exec -T mysql mysql -u pdv -ppdv_local pdv`, redirecionando cada arquivo SQL conforme mostrado acima.
 
 Os testes unitários rodam sem MySQL. Para executar também os testes de integração, use um **banco descartável** inicializado com os dois scripts SQL e com as variáveis de conexão configuradas. A suíte usa o catálogo de exemplo, grava vendas e simula uma falha de persistência com uma restrição temporária no banco.
 

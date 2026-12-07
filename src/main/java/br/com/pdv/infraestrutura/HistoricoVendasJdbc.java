@@ -19,7 +19,8 @@ public final class HistoricoVendasJdbc implements HistoricoVendas {
     @Override
     public List<Resumo> listarRecentes() {
         String sql = """
-                SELECT id, criada_em, total, recebido, troco, forma_pagamento FROM venda
+                SELECT id, criada_em, total, recebido, troco, forma_pagamento, bandeira_cartao, cartao_beneficio
+                FROM venda
                 ORDER BY id DESC LIMIT 100
                 """;
         try (var conexao = fonte.getConnection();
@@ -29,7 +30,8 @@ public final class HistoricoVendasJdbc implements HistoricoVendas {
             while (linhas.next()) {
                 vendas.add(new Resumo(linhas.getLong(1), linhas.getObject(2, LocalDateTime.class),
                         linhas.getBigDecimal(3), linhas.getBigDecimal(4), linhas.getBigDecimal(5),
-                        FormaPagamento.valueOf(linhas.getString(6))));
+                        FormaPagamento.valueOf(linhas.getString(6)), linhas.getString(7),
+                        linhas.getObject(8, Boolean.class)));
             }
             return vendas;
         } catch (SQLException e) {

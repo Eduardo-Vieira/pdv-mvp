@@ -3,6 +3,7 @@ package br.com.pdv.swing;
 import br.com.pdv.aplicacao.CadastroProdutos;
 import br.com.pdv.aplicacao.Catalogo;
 import br.com.pdv.aplicacao.FinalizarVenda;
+import br.com.pdv.dominio.DadosCartao;
 import br.com.pdv.dominio.FormaPagamento;
 import br.com.pdv.dominio.ItemVenda;
 import br.com.pdv.dominio.Venda;
@@ -314,7 +315,7 @@ final class CaixaPainel extends JPanel {
         return painel;
     }
 
-    private JPanel montarPagamento(JComboBox<FormaPagamento> formas) {
+    private JPanel montarPagamento(JComboBox<FormaPagamento> formas, JTextField bandeira, JCheckBox beneficio) {
         var painel = new JPanel(new GridLayout(0, 1, 0, 10));
         total.setFont(total.getFont().deriveFont(Font.BOLD, 24f));
         total.setText(PdvSwing.moeda(totalAtual));
@@ -330,19 +331,16 @@ final class CaixaPainel extends JPanel {
         var dinheiro = new JPanel(new GridLayout(0, 1, 0, 10));
         dinheiro.add(campo(new JLabel("Recebido em dinheiro"), recebido));
         dinheiro.add(campo(rotuloTroco, troco));
-        var orientacao = new JLabel();
-        detalhes.add(dinheiro, "Dinheiro");
-        detalhes.add(orientacao, "Confirmação externa");
+        var cartao = new JPanel(new GridLayout(0, 1, 0, 6));
+        cartao.add(campo(new JLabel("Bandeira do cartão"), bandeira));
+        cartao.add(beneficio);
+        cartao.add(new JLabel("Confirme o pagamento na maquininha."));
+        detalhes.add(dinheiro, FormaPagamento.DINHEIRO.name());
+        detalhes.add(cartao, FormaPagamento.CARTAO.name());
+        detalhes.add(new JLabel("Confirme o recebimento do Pix."), FormaPagamento.PIX.name());
         formas.addActionListener(evento -> {
             var forma = (FormaPagamento) formas.getSelectedItem();
-            if (forma == FormaPagamento.DINHEIRO) {
-                layout.show(detalhes, "Dinheiro");
-            } else {
-                orientacao.setText(forma == FormaPagamento.CARTAO
-                        ? "Confirme o pagamento na maquininha."
-                        : "Confirme o recebimento do Pix.");
-                layout.show(detalhes, "Confirmação externa");
-            }
+            layout.show(detalhes, forma.name());
         });
         painel.add(detalhes);
         formas.addHierarchyListener(evento -> {
@@ -350,21 +348,21 @@ final class CaixaPainel extends JPanel {
                 SwingUtilities.invokeLater(formas::requestFocusInWindow);
             }
         });
-        atalhoPagamento(painel, formas, "F1", FormaPagamento.DINHEIRO);
-        atalhoPagamento(painel, formas, "F2", FormaPagamento.CARTAO);
-        atalhoPagamento(painel, formas, "F3", FormaPagamento.PIX);
+        atalhoPagamento(painel, formas, "F1", FormaPagamento.DINHEIRO, recebido);
+        atalhoPagamento(painel, formas, "F2", FormaPagamento.CARTAO, bandeira);
+        atalhoPagamento(painel, formas, "F3", FormaPagamento.PIX, null);
         atualizarTroco();
         return painel;
     }
 
     private void atalhoPagamento(JPanel painel, JComboBox<FormaPagamento> formas, String tecla,
-                                 FormaPagamento forma) {
+                                 FormaPagamento forma, JTextField entrada) {
         painel.registerKeyboardAction(evento -> {
             formas.setPopupVisible(false);
             formas.setSelectedItem(forma);
-            if (forma == FormaPagamento.DINHEIRO) {
-                recebido.requestFocusInWindow();
-                recebido.selectAll();
+            if (entrada != null) {
+                entrada.requestFocusInWindow();
+                entrada.selectAll();
             } else {
                 var confirmar = painel.getRootPane().getDefaultButton();
                 if (confirmar != null) {
@@ -441,7 +439,9 @@ final class CaixaPainel extends JPanel {
             throw new IllegalArgumentException("Adicione pelo menos um produto.");
         }
         var formas = new JComboBox<>(FormaPagamento.values());
-        var painel = montarPagamento(formas);
+        var bandeira = new JTextField(18);
+        var beneficio = new JCheckBox("Cartão benefício");
+        var painel = montarPagamento(formas, bandeira, beneficio);
         String[] opcoes = {"Confirmar recebimento", "Voltar"};
         while (JOptionPane.showOptionDialog(this, painel, "Receber pagamento",
                 JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, opcoes, opcoes[0]) == 0) {
@@ -452,7 +452,9 @@ final class CaixaPainel extends JPanel {
                 if (valor.compareTo(totalAtual) < 0) {
                     throw new IllegalArgumentException("Pagamento insuficiente.");
                 }
-                registrarPagamento(forma, valor);
+                var cartao = forma == FormaPagamento.CARTAO
+                        ? new DadosCartao(bandeira.getText(), beneficio.isSelected()) : null;
+                registrarPagamento(forma, valor, cartao);
                 return;
             } catch (IllegalArgumentException e) {
                 JOptionPane.showMessageDialog(this, e.getMessage(), "Pagamento", JOptionPane.WARNING_MESSAGE);
@@ -461,9 +463,9 @@ final class CaixaPainel extends JPanel {
         focarCodigo();
     }
 
-    private void registrarPagamento(FormaPagamento forma, BigDecimal valor) {
+    private void registrarPagamento(FormaPagamento forma, BigDecimal valor, DadosCartao cartao) {
         var itens = List.copyOf(carrinho);
-        janela.consultar(() -> finalizar.executar(itens, forma, valor), resultado -> {
+        janela.consultar(() -> finalizar.executar(itens, forma, valor, cartao), resultado -> {
             limpar();
             String mensagem = "Venda #" + resultado.id() + " registrada. Pagamento: " + forma + ".";
             if (forma == FormaPagamento.DINHEIRO) {
