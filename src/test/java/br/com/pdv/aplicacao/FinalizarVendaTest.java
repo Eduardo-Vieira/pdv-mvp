@@ -23,7 +23,7 @@ class FinalizarVendaTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> finalizar.executar(itens, FormaPagamento.CARTAO, new BigDecimal("18.90")));
-        assertThrows(IllegalArgumentException.class, () -> new DadosCartao("  ", false));
+        assertThrows(IllegalArgumentException.class, () -> new DadosCartao("  "));
     }
 
     @Test

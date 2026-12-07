@@ -11,7 +11,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 final class MenuPainel extends JPanel {
-    MenuPainel(JButton caixa, JButton produtos, JButton vendas) {
+    MenuPainel(JButton caixa, JButton produtos, JButton vendas, JButton bandeiras) {
         super(new BorderLayout(0, 26));
         setBackground(new Color(238, 243, 247));
         setBorder(BorderFactory.createEmptyBorder(42, 30, 36, 30));
@@ -21,11 +21,12 @@ final class MenuPainel extends JPanel {
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 32f));
         add(titulo, BorderLayout.NORTH);
 
-        var modulos = new JPanel(new GridLayout(1, 3, 16, 0));
+        var modulos = new JPanel(new GridLayout(2, 2, 16, 16));
         modulos.setOpaque(false);
         modulos.add(modulo("Caixa", "Registre uma venda.", caixa));
         modulos.add(modulo("Produtos", "Gerencie preços e estoque.", produtos));
         modulos.add(modulo("Vendas", "Consulte vendas e seus itens.", vendas));
+        modulos.add(modulo("Bandeiras", "Cadastre as bandeiras aceitas.", bandeiras));
         var area = new JPanel(new BorderLayout());
         area.setOpaque(false);
         area.add(modulos, BorderLayout.NORTH);

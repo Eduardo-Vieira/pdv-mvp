@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS venda (
     troco DECIMAL(30,2) NOT NULL,
     forma_pagamento ENUM('DINHEIRO', 'CARTAO', 'PIX') NOT NULL DEFAULT 'DINHEIRO',
     bandeira_cartao VARCHAR(40) NULL,
-    cartao_beneficio BOOLEAN NULL,
     criada_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 

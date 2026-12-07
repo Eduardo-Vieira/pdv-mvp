@@ -11,7 +11,7 @@ final class VendasPainel extends JPanel {
     private final PdvSwing janela;
     private final HistoricoVendas historico;
     private final javax.swing.table.DefaultTableModel modelo =
-            PdvSwing.tabela("Venda", "Data e hora", "Pagamento", "Bandeira", "Benefício", "Total", "Recebido", "Troco");
+            PdvSwing.tabela("Venda", "Data e hora", "Pagamento", "Bandeira", "Total", "Recebido", "Troco");
     private final JTable tabela = new JTable(modelo);
     private List<HistoricoVendas.Resumo> vendas = List.of();
 
@@ -44,7 +44,6 @@ final class VendasPainel extends JPanel {
             for (var venda : vendas) {
                 modelo.addRow(new Object[]{venda.id(), formato.format(venda.data()), venda.formaPagamento(),
                         venda.bandeiraCartao() == null ? "—" : venda.bandeiraCartao(),
-                        venda.cartaoBeneficio() == null ? "—" : venda.cartaoBeneficio() ? "Sim" : "Não",
                         PdvSwing.moeda(venda.total()),
                         PdvSwing.moeda(venda.recebido()), PdvSwing.moeda(venda.troco())});
             }

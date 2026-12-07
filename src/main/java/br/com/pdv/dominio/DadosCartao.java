@@ -1,6 +1,6 @@
 package br.com.pdv.dominio;
 
-public record DadosCartao(String bandeira, boolean beneficio) {
+public record DadosCartao(String bandeira) {
     public DadosCartao {
         if (bandeira == null || bandeira.isBlank()) {
             throw new IllegalArgumentException("Informe a bandeira do cartão.");

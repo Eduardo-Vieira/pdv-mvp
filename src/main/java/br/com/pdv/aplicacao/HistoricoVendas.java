@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface HistoricoVendas {
     record Resumo(long id, LocalDateTime data, BigDecimal total, BigDecimal recebido, BigDecimal troco,
-                  FormaPagamento formaPagamento, String bandeiraCartao, Boolean cartaoBeneficio) {}
+                  FormaPagamento formaPagamento, String bandeiraCartao) {}
     record Item(String codigo, String nome, int quantidade, BigDecimal precoUnitario) {}
 
     List<Resumo> listarRecentes();

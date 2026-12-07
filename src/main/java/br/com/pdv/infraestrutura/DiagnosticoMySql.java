@@ -18,8 +18,8 @@ public final class DiagnosticoMySql {
         try (var conexao = fonte.getConnection(); var consulta = conexao.createStatement()) {
             consulta.setQueryTimeout(5);
             var ausentes = new ArrayList<String>();
-            for (String tabela : List.of("produto", "venda", "item_venda")) {
-                String coluna = tabela.equals("venda") ? "forma_pagamento, bandeira_cartao, cartao_beneficio" : "1";
+            for (String tabela : List.of("produto", "venda", "item_venda", "bandeira_cartao")) {
+                String coluna = tabela.equals("venda") ? "forma_pagamento, bandeira_cartao" : "1";
                 try (var linhas = consulta.executeQuery("SELECT " + coluna + " FROM " + tabela + " LIMIT 0")) {
                     // O MySQL valida a tabela e o acesso sem retornar dados.
                 } catch (SQLException e) {
@@ -37,7 +37,8 @@ public final class DiagnosticoMySql {
             String banco = conexao.getCatalog();
             if (!ausentes.isEmpty()) {
                 return new Resultado("Conexão estabelecida com " + banco + ". Tabelas ausentes: "
-                        + String.join(", ", ausentes) + ". Execute sql/01-schema.sql nesse banco.", false);
+                        + String.join(", ", ausentes) + ". Para as tabelas de venda e produtos, execute "
+                        + "sql/01-schema.sql. Para bandeiras, execute sql/05-cadastro-bandeiras.sql.", false);
             }
             return new Resultado("Conexão OK com " + banco + ". As tabelas do PDV estão acessíveis.", true);
         } catch (SQLException e) {

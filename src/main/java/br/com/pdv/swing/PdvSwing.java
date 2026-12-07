@@ -1,6 +1,7 @@
 package br.com.pdv.swing;
 
 import br.com.pdv.aplicacao.FinalizarVenda;
+import br.com.pdv.infraestrutura.CadastroBandeirasJdbc;
 import br.com.pdv.infraestrutura.CadastroProdutosJdbc;
 import br.com.pdv.infraestrutura.ConexaoMySql;
 import br.com.pdv.infraestrutura.DiagnosticoMySql;
@@ -44,7 +45,8 @@ public final class PdvSwing {
         var layout = new CardLayout();
         var telas = new JPanel(layout);
         var cadastro = new CadastroProdutosJdbc(fonte);
-        var caixa = new CaixaPainel(this, vendas, cadastro, new FinalizarVenda(vendas));
+        var bandeiras = new CadastroBandeirasJdbc(fonte);
+        var caixa = new CaixaPainel(this, vendas, cadastro, bandeiras, new FinalizarVenda(vendas));
         var voltar = botao("Voltar ao menu", () -> layout.show(telas, "Menu"));
         var cabecalho = new JPanel(new BorderLayout(16, 0));
         cabecalho.setBorder(BorderFactory.createEmptyBorder(14, 20, 10, 20));
@@ -58,11 +60,13 @@ public final class PdvSwing {
                     caixa.focarCodigo();
                 }),
                 botao("Cadastro de produtos", () -> layout.show(telas, "Produtos")),
-                botao("Histórico de vendas", () -> layout.show(telas, "Vendas")));
+                botao("Histórico de vendas", () -> layout.show(telas, "Vendas")),
+                botao("Cadastro de bandeiras", () -> layout.show(telas, "Bandeiras")));
         telas.add(menu, "Menu");
         telas.add(caixa, "Caixa");
         telas.add(new ProdutosPainel(this, cadastro), "Produtos");
         telas.add(new VendasPainel(this, new HistoricoVendasJdbc(fonte)), "Vendas");
+        telas.add(new BandeirasPainel(this, bandeiras), "Bandeiras");
         menu.addHierarchyListener(evento -> {
             if ((evento.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
                 voltar.setVisible(!menu.isShowing());

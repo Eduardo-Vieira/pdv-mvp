@@ -83,8 +83,8 @@ public final class PdvJdbc implements Catalogo, RegistroVendas {
 
     private long inserirVenda(Connection conexao, Venda venda) throws SQLException {
         String sql = """
-                INSERT INTO venda (total, recebido, troco, forma_pagamento, bandeira_cartao, cartao_beneficio)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO venda (total, recebido, troco, forma_pagamento, bandeira_cartao)
+                VALUES (?, ?, ?, ?, ?)
                 """;
         try (var insercao = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             insercao.setBigDecimal(1, venda.total());
@@ -93,11 +93,6 @@ public final class PdvJdbc implements Catalogo, RegistroVendas {
             insercao.setString(4, venda.formaPagamento().name());
             var cartao = venda.dadosCartao();
             insercao.setString(5, cartao == null ? null : cartao.bandeira());
-            if (cartao == null) {
-                insercao.setNull(6, java.sql.Types.BOOLEAN);
-            } else {
-                insercao.setBoolean(6, cartao.beneficio());
-            }
             insercao.executeUpdate();
             try (var chaves = insercao.getGeneratedKeys()) {
                 if (chaves.next()) {
