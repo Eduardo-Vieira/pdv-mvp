@@ -17,6 +17,8 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.event.HierarchyEvent;
 import java.math.BigDecimal;
 import java.text.ParseException;
@@ -128,6 +130,7 @@ final class CaixaPainel extends JPanel {
             @Override public void changedUpdate(DocumentEvent evento) { atualizarTroco(); }
         });
         atalho("F2", this::focarCodigo);
+        atalho("Q", this::focarQuantidade);
         atalho("F3", this::consultarProduto);
         atalho("F4", this::pagar);
         atalho("F5", this::remover);
@@ -181,6 +184,26 @@ final class CaixaPainel extends JPanel {
         codigo.requestFocusInWindow();
     }
 
+    private void focarQuantidade() {
+        var editor = (JSpinner.DefaultEditor) quantidade.getEditor();
+        var campo = editor.getTextField();
+        if (campo.isFocusOwner()) {
+            campo.selectAll();
+            return;
+        }
+        var selecionar = new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent evento) {
+                campo.removeFocusListener(this);
+                SwingUtilities.invokeLater(campo::selectAll);
+            }
+        };
+        campo.addFocusListener(selecionar);
+        if (!campo.requestFocusInWindow()) {
+            campo.removeFocusListener(selecionar);
+        }
+    }
+
     private JPanel montarCabecalho() {
         var painel = new JPanel(new BorderLayout(0, 8));
         painel.setOpaque(false);
@@ -212,7 +235,7 @@ final class CaixaPainel extends JPanel {
         codigo.setFont(codigo.getFont().deriveFont(18f));
         campos.add(campo(new JLabel("Código (F2)"), codigo));
         campos.add(Box.createVerticalStrut(8));
-        campos.add(campo(new JLabel("Quantidade"), quantidade));
+        campos.add(campo(new JLabel("Quantidade (Q)"), quantidade));
         campos.add(Box.createVerticalStrut(8));
         campos.add(campo(new JLabel("Preço unitário do último item"), precoUnitario));
         campos.add(Box.createVerticalStrut(8));
