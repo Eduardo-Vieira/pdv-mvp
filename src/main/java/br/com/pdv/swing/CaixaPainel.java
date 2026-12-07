@@ -1,5 +1,6 @@
 package br.com.pdv.swing;
 
+import br.com.pdv.aplicacao.CadastroProdutos;
 import br.com.pdv.aplicacao.Catalogo;
 import br.com.pdv.aplicacao.FinalizarVenda;
 import br.com.pdv.dominio.FormaPagamento;
@@ -31,6 +32,7 @@ final class CaixaPainel extends JPanel {
 
     private final PdvSwing janela;
     private final Catalogo catalogo;
+    private final CadastroProdutos cadastro;
     private final FinalizarVenda finalizar;
     private final List<ItemVenda> carrinho = new ArrayList<>();
     private final JTextField codigo = new JTextField(14);
@@ -53,10 +55,11 @@ final class CaixaPainel extends JPanel {
             PdvSwing.tabela("Item", "Código", "Produto", "Qtd.", "Preço unit.", "Total");
     private final JTable tabela = new JTable(modelo);
 
-    CaixaPainel(PdvSwing janela, Catalogo catalogo, FinalizarVenda finalizar) {
+    CaixaPainel(PdvSwing janela, Catalogo catalogo, CadastroProdutos cadastro, FinalizarVenda finalizar) {
         super(new BorderLayout(12, 12));
         this.janela = janela;
         this.catalogo = catalogo;
+        this.cadastro = cadastro;
         this.finalizar = finalizar;
         setBackground(FUNDO_CATALOGO);
         setBorder(BorderFactory.createEmptyBorder(14, 20, 16, 20));
@@ -83,6 +86,7 @@ final class CaixaPainel extends JPanel {
             @Override public void changedUpdate(DocumentEvent evento) { atualizarTroco(); }
         });
         atalho("F2", this::focarCodigo);
+        atalho("F3", this::consultarProduto);
         atalho("F4", this::pagar);
         atalho("F5", this::remover);
         atalho("F7", this::cancelar);
@@ -140,8 +144,12 @@ final class CaixaPainel extends JPanel {
         campos.add(campo(new JLabel("Total do último item"), precoItem));
         campos.add(Box.createVerticalStrut(12));
         var adicionar = janela.botao("Adicionar (Enter)", this::adicionar);
-        adicionar.setAlignmentX(LEFT_ALIGNMENT);
-        campos.add(adicionar);
+        var acoes = new JPanel(new GridLayout(0, 1, 0, 5));
+        acoes.setOpaque(false);
+        acoes.setAlignmentX(LEFT_ALIGNMENT);
+        acoes.add(adicionar);
+        acoes.add(janela.botao("Consultar produto (F3)", this::consultarProduto));
+        campos.add(acoes);
         painel.add(campos, BorderLayout.NORTH);
         return painel;
     }
@@ -245,6 +253,13 @@ final class CaixaPainel extends JPanel {
             @Override public void actionPerformed(ActionEvent evento) {
                 janela.acionar(acao);
             }
+        });
+    }
+
+    private void consultarProduto() {
+        janela.consultar(cadastro::listarProdutos, produtos -> {
+            ConsultaProduto.escolher(this, produtos).ifPresent(codigo::setText);
+            focarCodigo();
         });
     }
 

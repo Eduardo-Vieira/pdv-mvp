@@ -43,7 +43,8 @@ public final class PdvSwing {
         var vendas = new PdvJdbc(fonte);
         var layout = new CardLayout();
         var telas = new JPanel(layout);
-        var caixa = new CaixaPainel(this, vendas, new FinalizarVenda(vendas));
+        var cadastro = new CadastroProdutosJdbc(fonte);
+        var caixa = new CaixaPainel(this, vendas, cadastro, new FinalizarVenda(vendas));
         var voltar = botao("Voltar ao menu", () -> layout.show(telas, "Menu"));
         var cabecalho = new JPanel(new BorderLayout(16, 0));
         cabecalho.setBorder(BorderFactory.createEmptyBorder(14, 20, 10, 20));
@@ -60,7 +61,7 @@ public final class PdvSwing {
                 botao("Histórico de vendas", () -> layout.show(telas, "Vendas")));
         telas.add(menu, "Menu");
         telas.add(caixa, "Caixa");
-        telas.add(new ProdutosPainel(this, new CadastroProdutosJdbc(fonte)), "Produtos");
+        telas.add(new ProdutosPainel(this, cadastro), "Produtos");
         telas.add(new VendasPainel(this, new HistoricoVendasJdbc(fonte)), "Vendas");
         menu.addHierarchyListener(evento -> {
             if ((evento.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
