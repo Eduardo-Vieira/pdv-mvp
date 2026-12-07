@@ -8,19 +8,41 @@ Aplicativo de caixa com **Java SE 21, Swing e MySQL 8.4**.
 
 ## Executar
 
-Requisitos de desenvolvimento local: JDK 21, Maven 3.9+ e Docker com Compose. Na raiz do projeto:
+Use JDK 21 e Maven 3.9+. Por padrão, o PDV conecta ao MySQL em `jdbc:mysql://localhost:3306/db_dev` com o usuário `admin` e senha vazia. Com o aplicativo rodando no Mac, o contêiner do MySQL deve publicar a porta 3306 para o Mac. Confira a porta publicada com `docker ps`.
+
+Se o banco `db_dev` ainda não tem as tabelas do PDV, execute uma vez na raiz do projeto, substituindo `NOME_DO_CONTAINER` pelo nome real:
+
+```sh
+docker exec -i NOME_DO_CONTAINER mysql -u admin db_dev < sql/01-schema.sql
+```
+
+O script cria as tabelas ausentes. Para abrir a interface Swing:
+
+```sh
+mvn compile exec:java
+```
+
+Se a porta publicada for diferente, configure `PDV_DB_URL`. Por exemplo, para a porta 3307:
+
+```sh
+PDV_DB_URL=jdbc:mysql://localhost:3307/db_dev mvn compile exec:java
+```
+
+As variáveis `PDV_DB_URL`, `PDV_DB_USER` e `PDV_DB_PASSWORD` também permitem usar outra conexão. Se configuradas no Terminal ou na IDE, elas têm prioridade sobre os padrões.
+
+### Banco de demonstração
+
+O Compose do projeto oferece um banco independente com produtos de exemplo. Use-o quando a porta 3306 estiver livre:
 
 ```sh
 docker compose up -d --wait
+export PDV_DB_URL=jdbc:mysql://localhost:3306/pdv
+export PDV_DB_USER=pdv
 export PDV_DB_PASSWORD=pdv_local
 mvn compile exec:java
 ```
 
-Na aba **Caixa**, experimente adicionar duas unidades do produto `1001` (Café 500 g) e pagar com `50,00`. O total será R$ 37,80 e o troco será R$ 12,20. O catálogo de demonstração também contém `1002` (Leite) e `1003` (Pão de forma).
-
-As credenciais do Compose são para desenvolvimento local. Para usar um MySQL próprio, crie um banco e um usuário, aplique `sql/01-schema.sql` e, se desejar o catálogo de exemplo, `sql/02-demo.sql`. Configure `PDV_DB_URL` (padrão `jdbc:mysql://localhost:3306/pdv`), `PDV_DB_USER` (padrão `pdv`) e `PDV_DB_PASSWORD`. O Compose aplica os scripts somente na inicialização de um volume vazio.
-
-Quem já usava o PDV pode reaproveitar o banco. As novas telas usam as tabelas existentes.
+Na aba **Caixa**, experimente adicionar duas unidades do produto `1001` (Café 500 g) e pagar com `50,00`. O total será R$ 37,80 e o troco será R$ 12,20. O Compose aplica os scripts do catálogo somente na inicialização de um volume vazio.
 
 Para abrir a interface de terminal:
 
