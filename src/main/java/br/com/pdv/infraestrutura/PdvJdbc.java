@@ -82,11 +82,12 @@ public final class PdvJdbc implements Catalogo, RegistroVendas {
     }
 
     private long inserirVenda(Connection conexao, Venda venda) throws SQLException {
-        String sql = "INSERT INTO venda (total, recebido, troco) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO venda (total, recebido, troco, forma_pagamento) VALUES (?, ?, ?, ?)";
         try (var insercao = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             insercao.setBigDecimal(1, venda.total());
             insercao.setBigDecimal(2, venda.recebido());
             insercao.setBigDecimal(3, venda.troco());
+            insercao.setString(4, venda.formaPagamento().name());
             insercao.executeUpdate();
             try (var chaves = insercao.getGeneratedKeys()) {
                 if (chaves.next()) {

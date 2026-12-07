@@ -2,7 +2,7 @@
 
 Aplicativo de caixa com **Java SE 21, Swing e MySQL 8.4**. O menu inicial abre as telas de Caixa, Produtos e Vendas.
 
-- **Caixa** — adicione produtos pelo código com Enter, informe a quantidade, remova itens ou cancele o carrinho. O último item aparece na faixa superior e o subtotal da venda no rodapé. Use F2 para focar o código, F4 para abrir o pagamento, F5 para remover o item selecionado e F7 para cancelar. A janela de pagamento calcula o troco conforme você digita. Ao receber em dinheiro, o sistema calcula o troco e grava a venda junto com a baixa de estoque.
+- **Caixa** — adicione produtos pelo código com Enter, informe a quantidade, remova itens ou cancele o carrinho. O último item aparece na faixa superior e o subtotal da venda no rodapé. Use F2 para focar o código, F4 para abrir o pagamento, F5 para remover o item selecionado e F7 para cancelar. A janela de pagamento permite escolher Dinheiro, Cartão ou Pix e calcula o troco nas vendas em dinheiro. Para cartão e Pix, o operador confirma manualmente o pagamento realizado fora do PDV. Ao receber em dinheiro, o sistema calcula o troco e grava a venda junto com a baixa de estoque.
 - **Produtos** — procure por código ou nome, cadastre produtos, edite nome e preço e registre entradas ou saídas de estoque. Para dar entrada em 10 unidades, informe `10`. Para retirar 3, informe `-3`.
 - **Vendas** — consulte as últimas 100 vendas e abra os itens com os nomes e preços praticados na data da operação.
 
@@ -16,7 +16,13 @@ Se o banco `db_dev` ainda não tem as tabelas do PDV, execute uma vez na raiz do
 docker exec -i NOME_DO_CONTAINER mysql -u admin db_dev < sql/01-schema.sql
 ```
 
-O script cria as tabelas ausentes. Para abrir a interface Swing:
+O script cria as tabelas ausentes. Se já usava uma versão anterior do PDV, atualize o banco existente antes de abrir a nova versão:
+
+```sh
+docker exec -i NOME_DO_CONTAINER mysql -u admin db_dev < sql/03-forma-pagamento.sql
+```
+
+O script preserva os registros e classifica as vendas anteriores como Dinheiro. Se o seu usuário tem senha, execute o script com as credenciais configuradas para esse servidor. Para abrir a interface Swing:
 
 ```sh
 mvn compile exec:java
@@ -57,6 +63,8 @@ mvn -Dpdv.classe.principal=br.com.pdv.terminal.PdvTerminal compile exec:java
 ```sh
 mvn test
 ```
+
+Para atualizar um volume de demonstração já existente, execute `docker compose exec -T mysql mysql -u pdv -ppdv_local pdv < sql/03-forma-pagamento.sql`.
 
 Os testes unitários rodam sem MySQL. Para executar também os testes de integração, use um **banco descartável** inicializado com os dois scripts SQL e com as variáveis de conexão configuradas. A suíte usa o catálogo de exemplo, grava vendas e simula uma falha de persistência com uma restrição temporária no banco.
 

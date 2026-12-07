@@ -2,13 +2,20 @@ package br.com.pdv.dominio;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 public final class Venda {
     private final List<ItemVenda> itens;
     private final BigDecimal total;
     private final BigDecimal recebido;
+    private final FormaPagamento formaPagamento;
 
     public Venda(List<ItemVenda> itens, BigDecimal recebido) {
+        this(itens, FormaPagamento.DINHEIRO, recebido);
+    }
+
+    public Venda(List<ItemVenda> itens, FormaPagamento formaPagamento, BigDecimal recebido) {
+        this.formaPagamento = Objects.requireNonNull(formaPagamento);
         this.itens = List.copyOf(itens);
         if (this.itens.isEmpty()) {
             throw new IllegalArgumentException("Adicione pelo menos um item à venda.");
@@ -18,8 +25,12 @@ public final class Venda {
         if (this.recebido.precision() > 30) {
             throw new IllegalArgumentException("Valor recebido fora do intervalo aceito.");
         }
-        if (this.recebido.compareTo(total) < 0) {
+        int comparacao = this.recebido.compareTo(total);
+        if (comparacao < 0) {
             throw new IllegalArgumentException("Pagamento insuficiente.");
+        }
+        if (formaPagamento != FormaPagamento.DINHEIRO && comparacao != 0) {
+            throw new IllegalArgumentException("O valor em cartão ou Pix deve ser igual ao total da venda.");
         }
     }
 
@@ -38,6 +49,10 @@ public final class Venda {
 
     public BigDecimal recebido() {
         return recebido;
+    }
+
+    public FormaPagamento formaPagamento() {
+        return formaPagamento;
     }
 
     public BigDecimal troco() {

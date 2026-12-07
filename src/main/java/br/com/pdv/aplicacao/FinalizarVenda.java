@@ -1,5 +1,6 @@
 package br.com.pdv.aplicacao;
 
+import br.com.pdv.dominio.FormaPagamento;
 import br.com.pdv.dominio.ItemVenda;
 import br.com.pdv.dominio.Venda;
 import java.math.BigDecimal;
@@ -15,7 +16,11 @@ public final class FinalizarVenda {
     }
 
     public Resultado executar(List<ItemVenda> itens, BigDecimal recebido) {
-        var venda = new Venda(itens, recebido);
+        return executar(itens, FormaPagamento.DINHEIRO, recebido);
+    }
+
+    public Resultado executar(List<ItemVenda> itens, FormaPagamento forma, BigDecimal recebido) {
+        var venda = new Venda(itens, forma, recebido);
         return new Resultado(registro.registrar(venda), venda);
     }
 }

@@ -2,9 +2,11 @@ package br.com.pdv.swing;
 
 import br.com.pdv.aplicacao.Catalogo;
 import br.com.pdv.aplicacao.FinalizarVenda;
+import br.com.pdv.dominio.FormaPagamento;
 import br.com.pdv.dominio.ItemVenda;
 import br.com.pdv.dominio.Venda;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -204,15 +206,35 @@ final class CaixaPainel extends JPanel {
         return painel;
     }
 
-    private JPanel montarPagamento() {
+    private JPanel montarPagamento(JComboBox<FormaPagamento> formas) {
         var painel = new JPanel(new GridLayout(0, 1, 0, 10));
         total.setFont(total.getFont().deriveFont(Font.BOLD, 24f));
         total.setText(PdvSwing.moeda(totalAtual));
         recebido.setFont(recebido.getFont().deriveFont(20f));
         troco.setFont(troco.getFont().deriveFont(Font.BOLD, 20f));
         painel.add(campo(new JLabel("Total a pagar"), total));
-        painel.add(campo(new JLabel("Recebido em dinheiro"), recebido));
-        painel.add(campo(rotuloTroco, troco));
+        painel.add(campo(new JLabel("Forma de pagamento"), formas));
+
+        var layout = new CardLayout();
+        var detalhes = new JPanel(layout);
+        var dinheiro = new JPanel(new GridLayout(0, 1, 0, 10));
+        dinheiro.add(campo(new JLabel("Recebido em dinheiro"), recebido));
+        dinheiro.add(campo(rotuloTroco, troco));
+        var orientacao = new JLabel();
+        detalhes.add(dinheiro, "Dinheiro");
+        detalhes.add(orientacao, "Confirmação externa");
+        formas.addActionListener(evento -> {
+            var forma = (FormaPagamento) formas.getSelectedItem();
+            if (forma == FormaPagamento.DINHEIRO) {
+                layout.show(detalhes, "Dinheiro");
+            } else {
+                orientacao.setText(forma == FormaPagamento.CARTAO
+                        ? "Confirme o pagamento na maquininha."
+                        : "Confirme o recebimento do Pix.");
+                layout.show(detalhes, "Confirmação externa");
+            }
+        });
+        painel.add(detalhes);
         atualizarTroco();
         return painel;
     }
@@ -271,15 +293,19 @@ final class CaixaPainel extends JPanel {
         if (carrinho.isEmpty()) {
             throw new IllegalArgumentException("Adicione pelo menos um produto.");
         }
-        var painel = montarPagamento();
-        while (JOptionPane.showConfirmDialog(this, painel, "Receber pagamento",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+        var formas = new JComboBox<>(FormaPagamento.values());
+        var painel = montarPagamento(formas);
+        String[] opcoes = {"Confirmar recebimento", "Voltar"};
+        while (JOptionPane.showOptionDialog(this, painel, "Receber pagamento",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, opcoes, opcoes[0]) == 0) {
             try {
-                var valor = PdvSwing.valor(recebido.getText());
+                var forma = (FormaPagamento) formas.getSelectedItem();
+                var valor = forma == FormaPagamento.DINHEIRO
+                        ? PdvSwing.valor(recebido.getText()) : totalAtual;
                 if (valor.compareTo(totalAtual) < 0) {
                     throw new IllegalArgumentException("Pagamento insuficiente.");
                 }
-                registrarPagamento(valor);
+                registrarPagamento(forma, valor);
                 return;
             } catch (IllegalArgumentException e) {
                 JOptionPane.showMessageDialog(this, e.getMessage(), "Pagamento", JOptionPane.WARNING_MESSAGE);
@@ -288,12 +314,14 @@ final class CaixaPainel extends JPanel {
         focarCodigo();
     }
 
-    private void registrarPagamento(BigDecimal valor) {
+    private void registrarPagamento(FormaPagamento forma, BigDecimal valor) {
         var itens = List.copyOf(carrinho);
-        janela.consultar(() -> finalizar.executar(itens, valor), resultado -> {
+        janela.consultar(() -> finalizar.executar(itens, forma, valor), resultado -> {
             limpar();
-            String mensagem = "Venda #" + resultado.id() + " registrada. Troco "
-                    + PdvSwing.moeda(resultado.venda().troco());
+            String mensagem = "Venda #" + resultado.id() + " registrada. Pagamento: " + forma + ".";
+            if (forma == FormaPagamento.DINHEIRO) {
+                mensagem += " Troco " + PdvSwing.moeda(resultado.venda().troco()) + ".";
+            }
             janela.informar(mensagem);
             JOptionPane.showMessageDialog(this, mensagem, "Venda concluída", JOptionPane.INFORMATION_MESSAGE);
         });

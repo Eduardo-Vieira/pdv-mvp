@@ -2,6 +2,7 @@ package br.com.pdv.infraestrutura;
 
 import br.com.pdv.aplicacao.FalhaPersistencia;
 import br.com.pdv.aplicacao.HistoricoVendas;
+import br.com.pdv.dominio.FormaPagamento;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ public final class HistoricoVendasJdbc implements HistoricoVendas {
     @Override
     public List<Resumo> listarRecentes() {
         String sql = """
-                SELECT id, criada_em, total, recebido, troco FROM venda
+                SELECT id, criada_em, total, recebido, troco, forma_pagamento FROM venda
                 ORDER BY id DESC LIMIT 100
                 """;
         try (var conexao = fonte.getConnection();
@@ -27,7 +28,8 @@ public final class HistoricoVendasJdbc implements HistoricoVendas {
             var vendas = new ArrayList<Resumo>();
             while (linhas.next()) {
                 vendas.add(new Resumo(linhas.getLong(1), linhas.getObject(2, LocalDateTime.class),
-                        linhas.getBigDecimal(3), linhas.getBigDecimal(4), linhas.getBigDecimal(5)));
+                        linhas.getBigDecimal(3), linhas.getBigDecimal(4), linhas.getBigDecimal(5),
+                        FormaPagamento.valueOf(linhas.getString(6))));
             }
             return vendas;
         } catch (SQLException e) {
