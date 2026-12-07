@@ -7,8 +7,10 @@ import br.com.pdv.infraestrutura.DiagnosticoMySql;
 import br.com.pdv.infraestrutura.HistoricoVendasJdbc;
 import br.com.pdv.infraestrutura.PdvJdbc;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.math.BigDecimal;
@@ -39,11 +41,35 @@ public final class PdvSwing {
     private void abrir() {
         var fonte = ConexaoMySql.porAmbiente();
         var vendas = new PdvJdbc(fonte);
-        var abas = new JTabbedPane();
-        abas.addTab("Caixa", new CaixaPainel(this, vendas, new FinalizarVenda(vendas)));
-        abas.addTab("Produtos", new ProdutosPainel(this, new CadastroProdutosJdbc(fonte)));
-        abas.addTab("Vendas", new VendasPainel(this, new HistoricoVendasJdbc(fonte)));
-        janela.add(abas, BorderLayout.CENTER);
+        var layout = new CardLayout();
+        var telas = new JPanel(layout);
+        var caixa = new CaixaPainel(this, vendas, new FinalizarVenda(vendas));
+        var voltar = botao("Voltar ao menu", () -> layout.show(telas, "Menu"));
+        var cabecalho = new JPanel(new BorderLayout(16, 0));
+        cabecalho.setBorder(BorderFactory.createEmptyBorder(14, 20, 10, 20));
+        var titulo = new JLabel("PDV");
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 22f));
+        cabecalho.add(titulo, BorderLayout.WEST);
+        cabecalho.add(voltar, BorderLayout.EAST);
+        var menu = new MenuPainel(
+                botao("Abrir caixa", () -> {
+                    layout.show(telas, "Caixa");
+                    caixa.focarCodigo();
+                }),
+                botao("Cadastro de produtos", () -> layout.show(telas, "Produtos")),
+                botao("Histórico de vendas", () -> layout.show(telas, "Vendas")));
+        telas.add(menu, "Menu");
+        telas.add(caixa, "Caixa");
+        telas.add(new ProdutosPainel(this, new CadastroProdutosJdbc(fonte)), "Produtos");
+        telas.add(new VendasPainel(this, new HistoricoVendasJdbc(fonte)), "Vendas");
+        menu.addHierarchyListener(evento -> {
+            if ((evento.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
+                voltar.setVisible(!menu.isShowing());
+            }
+        });
+        voltar.setVisible(false);
+        janela.add(cabecalho, BorderLayout.NORTH);
+        janela.add(telas, BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(6, 12, 8, 12));
         var rodape = new JPanel(new BorderLayout(8, 0));
         rodape.add(status, BorderLayout.CENTER);
@@ -59,8 +85,8 @@ public final class PdvSwing {
                 }
             }
         });
-        janela.setMinimumSize(new Dimension(720, 480));
-        janela.setSize(940, 600);
+        janela.setMinimumSize(new Dimension(820, 570));
+        janela.setSize(1120, 710);
         janela.setLocationRelativeTo(null);
         janela.setVisible(true);
     }
