@@ -1,0 +1,136 @@
+package br.com.pdv.swing;
+
+import br.com.pdv.aplicacao.FinalizarVenda;
+import br.com.pdv.infraestrutura.CadastroProdutosJdbc;
+import br.com.pdv.infraestrutura.ConexaoMySql;
+import br.com.pdv.infraestrutura.HistoricoVendasJdbc;
+import br.com.pdv.infraestrutura.PdvJdbc;
+import java.awt.BorderLayout;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
+public final class PdvSwing {
+    private final JFrame janela = new JFrame("PDV");
+    private final JLabel status = new JLabel("Pronto");
+    private boolean ocupado;
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (ReflectiveOperationException | UnsupportedLookAndFeelException ignored) {
+                // Usa a aparência padrão do Swing quando a do sistema não está disponível.
+            }
+            new PdvSwing().abrir();
+        });
+    }
+
+    private void abrir() {
+        var fonte = ConexaoMySql.porAmbiente();
+        var vendas = new PdvJdbc(fonte);
+        var abas = new JTabbedPane();
+        abas.addTab("Caixa", new CaixaPainel(this, vendas, new FinalizarVenda(vendas)));
+        abas.addTab("Produtos", new ProdutosPainel(this, new CadastroProdutosJdbc(fonte)));
+        abas.addTab("Vendas", new VendasPainel(this, new HistoricoVendasJdbc(fonte)));
+        janela.add(abas, BorderLayout.CENTER);
+        status.setBorder(BorderFactory.createEmptyBorder(6, 12, 8, 12));
+        janela.add(status, BorderLayout.SOUTH);
+        janela.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        janela.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent evento) {
+                if (!ocupado) {
+                    janela.dispose();
+                }
+            }
+        });
+        janela.setMinimumSize(new Dimension(720, 480));
+        janela.setSize(940, 600);
+        janela.setLocationRelativeTo(null);
+        janela.setVisible(true);
+    }
+
+    JButton botao(String rotulo, Runnable acao) {
+        var botao = new JButton(rotulo);
+        botao.addActionListener(evento -> acionar(acao));
+        return botao;
+    }
+
+    void acionar(Runnable acao) {
+        if (ocupado) {
+            return;
+        }
+        try {
+            acao.run();
+        } catch (IllegalArgumentException e) {
+            erro(e.getMessage());
+        }
+    }
+
+    <T> void consultar(Supplier<T> operacao, Consumer<T> sucesso) {
+        ocupado = true;
+        status.setText("Aguarde…");
+        janela.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        new SwingWorker<T, Void>() {
+            @Override
+            protected T doInBackground() {
+                return operacao.get();
+            }
+
+            @Override
+            protected void done() {
+                ocupado = false;
+                janela.setCursor(Cursor.getDefaultCursor());
+                status.setText("Pronto");
+                try {
+                    sucesso.accept(get());
+                } catch (ExecutionException e) {
+                    erro(e.getCause().getMessage());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    erro("Operação interrompida.");
+                }
+            }
+        }.execute();
+    }
+
+    void informar(String mensagem) {
+        status.setText(mensagem);
+    }
+
+    private void erro(String mensagem) {
+        status.setText("Confira a operação e tente novamente quando apropriado.");
+        JOptionPane.showMessageDialog(janela, mensagem, "PDV", JOptionPane.ERROR_MESSAGE);
+    }
+
+    static String moeda(BigDecimal valor) {
+        return NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR")).format(valor);
+    }
+
+    static BigDecimal valor(String texto) {
+        String numero = texto.strip();
+        if (!numero.matches("[0-9]{1,28}([,.][0-9]{1,2})?")) {
+            throw new IllegalArgumentException("Informe um valor em reais, como 19,90.");
+        }
+        return new BigDecimal(numero.replace(',', '.'));
+    }
+
+    static DefaultTableModel tabela(String... colunas) {
+        return new DefaultTableModel(colunas, 0) {
+            @Override
+            public boolean isCellEditable(int linha, int coluna) {
+                return false;
+            }
+        };
+    }
+}

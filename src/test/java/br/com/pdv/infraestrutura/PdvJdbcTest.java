@@ -64,13 +64,24 @@ class PdvJdbcTest {
     @Test
     void reverteVendaEBaixaQuandoInsercaoDoItemFalha() throws SQLException {
         var cafe = repositorio.buscar("1001").orElseThrow();
-        var produtoInvalidoNoBanco = new Produto(cafe.codigo(), "a".repeat(101), cafe.preco());
+
         int saldo = estoque("1001");
         long vendas = contarVendas();
 
-        var falha = assertThrows(FalhaPersistencia.class, () -> finalizar.executar(
-                List.of(new ItemVenda(produtoInvalidoNoBanco, 1)), new BigDecimal("20.00")));
-        assertEquals("22001", ((SQLException) falha.getCause()).getSQLState());
+        try (var conexao = fonte.getConnection(); var comando = conexao.createStatement()) {
+            comando.execute("""
+                    ALTER TABLE item_venda ADD CONSTRAINT pdv_teste_rejeitar_item
+                    CHECK (nome_produto <> 'PDV teste de reversão')
+                    """);
+            try {
+                var produto = new Produto(cafe.codigo(), "PDV teste de reversão", cafe.preco());
+                var falha = assertThrows(FalhaPersistencia.class, () -> finalizar.executar(
+                        List.of(new ItemVenda(produto, 1)), new BigDecimal("20.00")));
+                assertEquals(3819, ((SQLException) falha.getCause()).getErrorCode());
+            } finally {
+                comando.execute("ALTER TABLE item_venda DROP CHECK pdv_teste_rejeitar_item");
+            }
+        }
         assertEquals(saldo, estoque("1001"));
         assertEquals(vendas, contarVendas());
     }

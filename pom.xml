@@ -5,6 +5,7 @@
     <version>1.0.0</version>
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
+        <pdv.classe.principal>br.com.pdv.swing.PdvSwing</pdv.classe.principal>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
     <dependencies>
@@ -35,7 +36,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.6.2</version>
                 <configuration>
-                    <mainClass>br.com.pdv.terminal.PdvTerminal</mainClass>
+                    <mainClass>${pdv.classe.principal}</mainClass>
                 </configuration>
             </plugin>
         </plugins>
