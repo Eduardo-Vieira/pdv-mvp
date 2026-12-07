@@ -301,7 +301,11 @@ final class CaixaPainel extends JPanel {
         acoes.add(receber);
         var comandos = new JPanel(new BorderLayout(12, 0));
         comandos.setOpaque(false);
-        comandos.add(new JLabel("Consultar produto (F3)"), BorderLayout.WEST);
+        var atalhos = new JPanel(new GridLayout(0, 1, 0, 2));
+        atalhos.setOpaque(false);
+        atalhos.add(new JLabel("Consultar produto (F3)"));
+        atalhos.add(new JLabel("Esc · Voltar ao menu"));
+        comandos.add(atalhos, BorderLayout.WEST);
         comandos.add(acoes, BorderLayout.CENTER);
         rodape.add(comandos, BorderLayout.SOUTH);
         return rodape;
@@ -381,7 +385,7 @@ final class CaixaPainel extends JPanel {
         }, KeyStroke.getKeyStroke(tecla), WHEN_IN_FOCUSED_WINDOW);
     }
 
-    private void atalho(String tecla, Runnable acao) {
+    void atalho(String tecla, Runnable acao) {
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(tecla), tecla);
         getActionMap().put(tecla, new AbstractAction() {
             @Override public void actionPerformed(ActionEvent evento) {

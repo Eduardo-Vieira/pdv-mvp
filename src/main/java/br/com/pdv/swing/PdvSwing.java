@@ -63,9 +63,10 @@ public final class PdvSwing {
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 19f));
         Consumer<String> navegar = tela -> {
             titulo.setText(tela);
-            cabecalho.setVisible(!"Menu".equals(tela));
+            cabecalho.setVisible(!"Menu".equals(tela) && !"Caixa".equals(tela));
             layout.show(telas, tela);
         };
+        caixa.atalho("ESCAPE", () -> navegar.accept("Menu"));
         cabecalho.add(botaoVoltar(() -> navegar.accept("Menu")), BorderLayout.WEST);
         cabecalho.add(titulo, BorderLayout.CENTER);
         cabecalho.setVisible(false);
