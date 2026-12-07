@@ -1,0 +1,19 @@
+services:
+  mysql:
+    build: ./sql
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: pdv
+      MYSQL_USER: pdv
+      MYSQL_PASSWORD: pdv_local
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - dados:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u pdv -p\"$$MYSQL_PASSWORD\" pdv -e 'SELECT 1 FROM produto LIMIT 1'"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  dados:
