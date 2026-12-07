@@ -22,6 +22,8 @@ O script cria as tabelas ausentes. Para abrir a interface Swing:
 mvn compile exec:java
 ```
 
+Clique em **Testar conexão**, no rodapé do PDV, para confirmar o acesso ao banco e às tabelas. O teste informa se há falha de conexão, acesso negado ou tabelas ausentes.
+
 Se a porta publicada for diferente, configure `PDV_DB_URL`. Por exemplo, para a porta 3307:
 
 ```sh

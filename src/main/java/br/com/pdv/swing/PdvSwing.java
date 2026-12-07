@@ -3,6 +3,7 @@ package br.com.pdv.swing;
 import br.com.pdv.aplicacao.FinalizarVenda;
 import br.com.pdv.infraestrutura.CadastroProdutosJdbc;
 import br.com.pdv.infraestrutura.ConexaoMySql;
+import br.com.pdv.infraestrutura.DiagnosticoMySql;
 import br.com.pdv.infraestrutura.HistoricoVendasJdbc;
 import br.com.pdv.infraestrutura.PdvJdbc;
 import java.awt.BorderLayout;
@@ -44,7 +45,11 @@ public final class PdvSwing {
         abas.addTab("Vendas", new VendasPainel(this, new HistoricoVendasJdbc(fonte)));
         janela.add(abas, BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(6, 12, 8, 12));
-        janela.add(status, BorderLayout.SOUTH);
+        var rodape = new JPanel(new BorderLayout(8, 0));
+        rodape.add(status, BorderLayout.CENTER);
+        var diagnostico = new DiagnosticoMySql(fonte);
+        rodape.add(botao("Testar conexão", () -> testarConexao(diagnostico)), BorderLayout.EAST);
+        janela.add(rodape, BorderLayout.SOUTH);
         janela.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         janela.addWindowListener(new WindowAdapter() {
             @Override
@@ -58,6 +63,14 @@ public final class PdvSwing {
         janela.setSize(940, 600);
         janela.setLocationRelativeTo(null);
         janela.setVisible(true);
+    }
+
+    private void testarConexao(DiagnosticoMySql diagnostico) {
+        consultar(diagnostico::verificar, resultado -> {
+            informar(resultado.pronto() ? "MySQL conectado" : "Confira o resultado do teste de conexão");
+            int tipo = resultado.pronto() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE;
+            JOptionPane.showMessageDialog(janela, resultado.mensagem(), "Conexão com o MySQL", tipo);
+        });
     }
 
     JButton botao(String rotulo, Runnable acao) {
