@@ -304,7 +304,7 @@ final class CaixaPainel extends JPanel {
         var atalhos = new JPanel(new GridLayout(0, 1, 0, 2));
         atalhos.setOpaque(false);
         atalhos.add(new JLabel("Consultar produto (F3)"));
-        atalhos.add(new JLabel("Esc · Voltar ao menu"));
+        atalhos.add(new JLabel("Voltar ao menu (Esc)"));
         comandos.add(atalhos, BorderLayout.WEST);
         comandos.add(acoes, BorderLayout.CENTER);
         rodape.add(comandos, BorderLayout.SOUTH);
