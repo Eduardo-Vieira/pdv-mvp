@@ -12,8 +12,10 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.HierarchyEvent;
 import java.math.BigDecimal;
@@ -65,18 +67,25 @@ final class CaixaPainel extends JPanel {
         setBackground(FUNDO_CATALOGO);
         setBorder(BorderFactory.createEmptyBorder(14, 20, 16, 20));
         add(montarCabecalho(), BorderLayout.NORTH);
-        var operacao = new JPanel(new BorderLayout(14, 0));
+        var operacao = new JPanel(new GridBagLayout());
         operacao.setOpaque(false);
-        var entrada = new JPanel(new BorderLayout(12, 0));
-        entrada.setOpaque(false);
-        var marca = new JPanel(new GridBagLayout());
-        marca.setOpaque(false);
         var logo = new LogoMercado(janela);
-        marca.add(logo);
-        entrada.add(marca, BorderLayout.WEST);
-        entrada.add(montarEntrada(), BorderLayout.CENTER);
-        operacao.add(entrada, BorderLayout.WEST);
-        operacao.add(montarItens(), BorderLayout.CENTER);
+        var coluna = new GridBagConstraints();
+        coluna.gridy = 0;
+        coluna.weighty = 1;
+        coluna.fill = GridBagConstraints.BOTH;
+        coluna.insets = new Insets(0, 0, 0, 12);
+
+        coluna.gridx = 0;
+        coluna.weightx = 0.30;
+        operacao.add(logo, coluna);
+        coluna.gridx = 1;
+        coluna.weightx = 0;
+        operacao.add(montarEntrada(), coluna);
+        coluna.gridx = 2;
+        coluna.weightx = 0.70;
+        coluna.insets = new Insets(0, 0, 0, 0);
+        operacao.add(montarItens(), coluna);
         add(operacao, BorderLayout.CENTER);
         add(montarRodape(), BorderLayout.SOUTH);
 
@@ -136,6 +145,7 @@ final class CaixaPainel extends JPanel {
     private JPanel montarEntrada() {
         var painel = new JPanel(new BorderLayout());
         painel.setPreferredSize(new Dimension(235, 0));
+        painel.setMinimumSize(new Dimension(235, 0));
         painel.setBackground(Color.WHITE);
         painel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
@@ -164,6 +174,8 @@ final class CaixaPainel extends JPanel {
 
     private JPanel montarItens() {
         var painel = new JPanel(new BorderLayout(0, 6));
+        painel.setPreferredSize(new Dimension(300, 240));
+        painel.setMinimumSize(new Dimension(300, 0));
         painel.setOpaque(false);
         var titulo = new JLabel("Itens da venda");
         titulo.setLabelFor(tabela);

@@ -4,6 +4,9 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Image;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.util.prefs.Preferences;
@@ -25,6 +28,7 @@ final class LogoMercado extends JPanel {
     private final PdvSwing janela;
     private final JLabel imagem = new JLabel("Logo do mercado", SwingConstants.CENTER);
     private final JLabel atalho = new JLabel("F11 · Escolher logo", SwingConstants.CENTER);
+    private BufferedImage original;
 
     LogoMercado(PdvSwing janela) {
         super(new BorderLayout(0, 8));
@@ -35,6 +39,13 @@ final class LogoMercado extends JPanel {
                 BorderFactory.createEmptyBorder(10, 10, 10, 10)));
 
         imagem.setPreferredSize(new Dimension(LARGURA_LOGO, ALTURA_LOGO));
+        imagem.setMinimumSize(new Dimension(LARGURA_LOGO, 0));
+        imagem.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent evento) {
+                ajustarImagem();
+            }
+        });
         imagem.getAccessibleContext().setAccessibleName("Logo do mercado");
         atalho.setForeground(new Color(69, 88, 101));
         add(imagem, BorderLayout.CENTER);
@@ -65,24 +76,37 @@ final class LogoMercado extends JPanel {
         }
     }
 
-    private void mostrarLogo(ImageIcon logo) {
-        imagem.setIcon(logo);
+    private void mostrarLogo(BufferedImage logo) {
+        original = logo;
+        imagem.setIcon(null);
         imagem.setText(null);
         imagem.setToolTipText(null);
         atalho.setText("F11 · Alterar logo");
+        ajustarImagem();
     }
 
-    private ImageIcon carregar(File arquivo) {
+    private void ajustarImagem() {
+        if (original == null || imagem.getWidth() <= 0 || imagem.getHeight() <= 0) {
+            return;
+        }
+        double escala = Math.min((double) imagem.getWidth() / original.getWidth(),
+                (double) imagem.getHeight() / original.getHeight());
+        int largura = Math.max(1, (int) Math.round(original.getWidth() * escala));
+        int altura = Math.max(1, (int) Math.round(original.getHeight() * escala));
+        var atual = imagem.getIcon();
+        if (atual == null || atual.getIconWidth() != largura || atual.getIconHeight() != altura) {
+            var redimensionada = original.getScaledInstance(largura, altura, Image.SCALE_SMOOTH);
+            imagem.setIcon(new ImageIcon(redimensionada, "Logo do mercado"));
+        }
+    }
+
+    private BufferedImage carregar(File arquivo) {
         try {
             var imagem = ImageIO.read(arquivo);
             if (imagem == null) {
                 throw new IllegalArgumentException("Escolha uma imagem PNG ou JPG válida.");
             }
-            double escala = Math.min((double) LARGURA_LOGO / imagem.getWidth(),
-                    (double) ALTURA_LOGO / imagem.getHeight());
-            int largura = Math.max(1, (int) Math.round(imagem.getWidth() * escala));
-            int altura = Math.max(1, (int) Math.round(imagem.getHeight() * escala));
-            return new ImageIcon(imagem.getScaledInstance(largura, altura, Image.SCALE_SMOOTH), "Logo do mercado");
+            return imagem;
         } catch (IOException e) {
             throw new IllegalArgumentException("Não foi possível abrir a imagem da logo.", e);
         }
