@@ -19,19 +19,44 @@ import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.HierarchyEvent;
 import java.math.BigDecimal;
+import java.text.ParseException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DefaultFormatter;
+import javax.swing.text.DefaultFormatterFactory;
+import javax.swing.text.DocumentFilter;
 
 final class CaixaPainel extends JPanel {
     private static final Color FUNDO_CATALOGO = new Color(237, 243, 247);
     private static final Color FUNDO_PAGAMENTO = new Color(20, 61, 67);
     private static final Color DESTAQUE = new Color(184, 252, 218);
+
+    private static final Pattern DIGITOS = Pattern.compile("[0-9]*");
+    private static final DocumentFilter FILTRO_NUMERICO = new DocumentFilter() {
+        @Override
+        public void insertString(FilterBypass atalho, int posicao, String texto, AttributeSet atributos)
+                throws BadLocationException {
+            replace(atalho, posicao, 0, texto, atributos);
+        }
+
+        @Override
+        public void replace(FilterBypass atalho, int posicao, int tamanho, String texto, AttributeSet atributos)
+                throws BadLocationException {
+            if (texto == null || DIGITOS.matcher(texto).matches()) {
+                atalho.replace(posicao, tamanho, texto, atributos);
+            }
+        }
+    };
 
     private final PdvSwing janela;
     private final Catalogo catalogo;
@@ -89,6 +114,7 @@ final class CaixaPainel extends JPanel {
         add(operacao, BorderLayout.CENTER);
         add(montarRodape(), BorderLayout.SOUTH);
 
+        configurarCamposNumericos();
         codigo.addActionListener(e -> janela.acionar(this::adicionar));
         recebido.addActionListener(evento -> {
             var confirmar = recebido.getRootPane().getDefaultButton();
@@ -118,6 +144,37 @@ final class CaixaPainel extends JPanel {
             }
         });
         atualizarTabela();
+    }
+
+    private void configurarCamposNumericos() {
+        ((AbstractDocument) codigo.getDocument()).setDocumentFilter(FILTRO_NUMERICO);
+        var editor = (JSpinner.DefaultEditor) quantidade.getEditor();
+        var campo = editor.getTextField();
+        campo.setColumns(10);
+        campo.setHorizontalAlignment(SwingConstants.RIGHT);
+
+        var formato = new DefaultFormatter() {
+            @Override
+            protected DocumentFilter getDocumentFilter() {
+                return FILTRO_NUMERICO;
+            }
+
+            @Override
+            public Object stringToValue(String texto) throws ParseException {
+                try {
+                    int unidades = Integer.parseInt(texto);
+                    if (unidades > 0) {
+                        return unidades;
+                    }
+                } catch (NumberFormatException e) {
+                    var erro = new ParseException("Quantidade inteira inválida.", 0);
+                    erro.initCause(e);
+                    throw erro;
+                }
+                throw new ParseException("A quantidade deve ser maior que zero.", 0);
+            }
+        };
+        campo.setFormatterFactory(new DefaultFormatterFactory(formato));
     }
 
     void focarCodigo() {
@@ -305,7 +362,12 @@ final class CaixaPainel extends JPanel {
 
     private void consultarProduto() {
         janela.consultar(cadastro::listarProdutos, produtos -> {
-            ConsultaProduto.escolher(this, produtos).ifPresent(codigo::setText);
+            ConsultaProduto.escolher(this, produtos).ifPresent(selecionado -> janela.acionar(() -> {
+                if (!DIGITOS.matcher(selecionado).matches()) {
+                    throw new IllegalArgumentException("O caixa aceita apenas códigos numéricos.");
+                }
+                codigo.setText(selecionado);
+            }));
             focarCodigo();
         });
     }
@@ -317,7 +379,7 @@ final class CaixaPainel extends JPanel {
         }
         try {
             quantidade.commitEdit();
-        } catch (java.text.ParseException e) {
+        } catch (ParseException e) {
             throw new IllegalArgumentException("Informe uma quantidade inteira maior que zero.", e);
         }
         int unidades = (Integer) quantidade.getValue();
