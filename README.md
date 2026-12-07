@@ -58,6 +58,8 @@ Para abrir a interface de terminal:
 mvn -Dpdv.classe.principal=br.com.pdv.terminal.PdvTerminal compile exec:java
 ```
 
+Na tela **Caixa**, clique em **Escolher logo** no cabeçalho e selecione uma imagem PNG ou JPG. Use **Alterar logo** para trocar a imagem. O PDV guarda a escolha neste computador e lê a imagem do local selecionado.
+
 ## Testar
 
 ```sh

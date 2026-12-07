@@ -106,7 +106,7 @@ final class CaixaPainel extends JPanel {
     }
 
     private JPanel montarCabecalho() {
-        var painel = new JPanel(new BorderLayout(0, 8));
+        var painel = new JPanel(new BorderLayout(12, 8));
         painel.setOpaque(false);
         painel.add(horario, BorderLayout.NORTH);
         horario.setHorizontalAlignment(SwingConstants.RIGHT);
@@ -115,6 +115,7 @@ final class CaixaPainel extends JPanel {
         ultimoProduto.setOpaque(true);
         ultimoProduto.setBackground(FUNDO_PAGAMENTO);
         ultimoProduto.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        painel.add(new LogoMercado(janela).componente(), BorderLayout.WEST);
         painel.add(ultimoProduto, BorderLayout.CENTER);
         return painel;
     }
