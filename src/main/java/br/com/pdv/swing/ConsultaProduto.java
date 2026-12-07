@@ -24,18 +24,17 @@ final class ConsultaProduto {
                 "Consultar produto", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
         dialogo.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
-        var modelo = PdvSwing.tabela("Código", "Produto", "Preço", "Estoque");
+        var modelo = PdvSwing.tabela("Código", "Descrição");
         for (var saldo : produtos) {
             var produto = saldo.produto();
-            modelo.addRow(new Object[]{produto.codigo(), produto.nome(), PdvSwing.moeda(produto.preco()), saldo.estoque()});
+            modelo.addRow(new Object[]{produto.codigo(), produto.nome()});
         }
         var tabela = new JTable(modelo);
         tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabela.setFillsViewportHeight(true);
-        tabela.getColumnModel().getColumn(1).setPreferredWidth(270);
+        tabela.getColumnModel().getColumn(0).setPreferredWidth(120);
+        tabela.getColumnModel().getColumn(1).setPreferredWidth(450);
         var filtro = new TableRowSorter<>(modelo);
-        filtro.setSortable(2, false);
-        filtro.setSortable(3, false);
         tabela.setRowSorter(filtro);
 
         var busca = new JTextField(24);
