@@ -246,7 +246,7 @@ final class CaixaPainel extends JPanel {
         acoes.setOpaque(false);
         acoes.setAlignmentX(LEFT_ALIGNMENT);
         acoes.add(adicionar);
-        acoes.add(janela.botao("Consultar produto (F3)", this::consultarProduto));
+        acoes.add(new JLabel("Consultar produto (F3)"));
         campos.add(acoes);
         painel.add(campos, BorderLayout.NORTH);
         return painel;
