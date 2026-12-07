@@ -287,6 +287,7 @@ final class CaixaPainel extends JPanel {
         var resumo = new JPanel(new GridLayout(1, 2, 10, 0));
         resumo.setOpaque(false);
         resumo.add(cartaoResumo("Situação", situacao, Color.WHITE));
+        subtotal.setHorizontalAlignment(SwingConstants.RIGHT);
         resumo.add(cartaoResumo("Subtotal", subtotal, DESTAQUE));
         rodape.add(resumo, BorderLayout.CENTER);
 
@@ -310,7 +311,7 @@ final class CaixaPainel extends JPanel {
         var painel = new JPanel(new BorderLayout(0, 4));
         painel.setBackground(FUNDO_PAGAMENTO);
         painel.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
-        var rotulo = new JLabel(texto);
+        var rotulo = new JLabel(texto, valor.getHorizontalAlignment());
         rotulo.setForeground(Color.WHITE);
         valor.setFont(valor.getFont().deriveFont(Font.BOLD, 25f));
         valor.setForeground(cor);
