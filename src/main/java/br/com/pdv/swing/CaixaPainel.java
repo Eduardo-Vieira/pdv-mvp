@@ -242,12 +242,8 @@ final class CaixaPainel extends JPanel {
         campos.add(campo(new JLabel("Total do último item"), precoItem));
         campos.add(Box.createVerticalStrut(12));
         var adicionar = janela.botao("Adicionar (Enter)", this::adicionar);
-        var acoes = new JPanel(new GridLayout(0, 1, 0, 5));
-        acoes.setOpaque(false);
-        acoes.setAlignmentX(LEFT_ALIGNMENT);
-        acoes.add(adicionar);
-        acoes.add(new JLabel("Consultar produto (F3)"));
-        campos.add(acoes);
+        adicionar.setAlignmentX(LEFT_ALIGNMENT);
+        campos.add(adicionar);
         painel.add(campos, BorderLayout.NORTH);
         return painel;
     }
@@ -297,7 +293,11 @@ final class CaixaPainel extends JPanel {
         var receber = janela.botao("Receber (F4)", this::pagar);
         receber.setFont(receber.getFont().deriveFont(Font.BOLD));
         acoes.add(receber);
-        rodape.add(acoes, BorderLayout.SOUTH);
+        var comandos = new JPanel(new BorderLayout(12, 0));
+        comandos.setOpaque(false);
+        comandos.add(new JLabel("Consultar produto (F3)"), BorderLayout.WEST);
+        comandos.add(acoes, BorderLayout.CENTER);
+        rodape.add(comandos, BorderLayout.SOUTH);
         return rodape;
     }
 
