@@ -72,12 +72,10 @@ final class CaixaPainel extends JPanel {
         add(montarRodape(), BorderLayout.SOUTH);
 
         codigo.addActionListener(e -> janela.acionar(this::adicionar));
-        recebido.addHierarchyListener(evento -> {
-            if ((evento.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && recebido.isShowing()) {
-                SwingUtilities.invokeLater(() -> {
-                    recebido.requestFocusInWindow();
-                    recebido.selectAll();
-                });
+        recebido.addActionListener(evento -> {
+            var confirmar = recebido.getRootPane().getDefaultButton();
+            if (confirmar != null) {
+                confirmar.doClick();
             }
         });
         recebido.getDocument().addDocumentListener(new DocumentListener() {
@@ -221,7 +219,9 @@ final class CaixaPainel extends JPanel {
         recebido.setFont(recebido.getFont().deriveFont(20f));
         troco.setFont(troco.getFont().deriveFont(Font.BOLD, 20f));
         painel.add(campo(new JLabel("Total a pagar"), total));
-        painel.add(campo(new JLabel("Forma de pagamento"), formas));
+        var escolha = campo(new JLabel("Forma de pagamento"), formas);
+        escolha.add(new JLabel("F1 Dinheiro   •   F2 Cartão   •   F3 Pix"), BorderLayout.SOUTH);
+        painel.add(escolha);
 
         var layout = new CardLayout();
         var detalhes = new JPanel(layout);
@@ -243,8 +243,33 @@ final class CaixaPainel extends JPanel {
             }
         });
         painel.add(detalhes);
+        formas.addHierarchyListener(evento -> {
+            if ((evento.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && formas.isShowing()) {
+                SwingUtilities.invokeLater(formas::requestFocusInWindow);
+            }
+        });
+        atalhoPagamento(painel, formas, "F1", FormaPagamento.DINHEIRO);
+        atalhoPagamento(painel, formas, "F2", FormaPagamento.CARTAO);
+        atalhoPagamento(painel, formas, "F3", FormaPagamento.PIX);
         atualizarTroco();
         return painel;
+    }
+
+    private void atalhoPagamento(JPanel painel, JComboBox<FormaPagamento> formas, String tecla,
+                                 FormaPagamento forma) {
+        painel.registerKeyboardAction(evento -> {
+            formas.setPopupVisible(false);
+            formas.setSelectedItem(forma);
+            if (forma == FormaPagamento.DINHEIRO) {
+                recebido.requestFocusInWindow();
+                recebido.selectAll();
+            } else {
+                var confirmar = painel.getRootPane().getDefaultButton();
+                if (confirmar != null) {
+                    confirmar.requestFocusInWindow();
+                }
+            }
+        }, KeyStroke.getKeyStroke(tecla), WHEN_IN_FOCUSED_WINDOW);
     }
 
     private void atalho(String tecla, Runnable acao) {
