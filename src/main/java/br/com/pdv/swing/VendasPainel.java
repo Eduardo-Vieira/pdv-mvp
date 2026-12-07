@@ -63,7 +63,9 @@ final class VendasPainel extends JPanel {
                         PdvSwing.moeda(item.precoUnitario())});
             }
             var tabelaItens = new JTable(modeloItens);
-            tabelaItens.setPreferredScrollableViewportSize(new java.awt.Dimension(570, 200));
+            PdvSwing.ampliarTextoDosItens(tabelaItens);
+            tabelaItens.getColumnModel().getColumn(1).setPreferredWidth(285);
+            tabelaItens.setPreferredScrollableViewportSize(new java.awt.Dimension(630, 240));
             JOptionPane.showMessageDialog(this, new JScrollPane(tabelaItens), "Itens da venda #" + id,
                     JOptionPane.PLAIN_MESSAGE);
         });

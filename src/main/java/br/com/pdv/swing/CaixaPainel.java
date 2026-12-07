@@ -265,7 +265,7 @@ final class CaixaPainel extends JPanel {
 
         tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabela.setFillsViewportHeight(true);
-        tabela.setRowHeight(30);
+        PdvSwing.ampliarTextoDosItens(tabela);
         tabela.setShowVerticalLines(false);
         tabela.getTableHeader().setReorderingAllowed(false);
         tabela.getColumnModel().getColumn(0).setPreferredWidth(34);

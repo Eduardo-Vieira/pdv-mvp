@@ -169,6 +169,13 @@ public final class PdvSwing {
         return new BigDecimal(numero.replace(',', '.'));
     }
 
+    static void ampliarTextoDosItens(JTable tabela) {
+        tabela.setFont(tabela.getFont().deriveFont(17f));
+        tabela.setRowHeight(Math.max(36, tabela.getFontMetrics(tabela.getFont()).getHeight() + 12));
+        var cabecalho = tabela.getTableHeader();
+        cabecalho.setFont(cabecalho.getFont().deriveFont(Font.BOLD, 14f));
+    }
+
     static DefaultTableModel tabela(String... colunas) {
         return new DefaultTableModel(colunas, 0) {
             @Override
