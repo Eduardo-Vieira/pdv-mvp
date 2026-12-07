@@ -64,6 +64,18 @@ mvn -Dpdv.classe.principal=br.com.pdv.terminal.PdvTerminal compile exec:java
 
 Na tela **Caixa**, pressione **F10** para escolher ou trocar a logo do mercado. A imagem PNG ou JPG aparece ao lado do painel de código e quantidade. O PDV guarda a escolha neste computador e lê a imagem do local selecionado.
 
+## Importar catálogo de referência
+
+O arquivo `sql/catalogo-produtos-ean13.sql` inclui 50 produtos com EAN-13, descrição, preço unitário de referência e link da loja consultada. Os novos produtos entram com estoque zero. Cadastros existentes conservam a descrição, o preço e o estoque.
+
+Depois de criar as tabelas, execute na raiz do projeto, usando o nome e as credenciais do seu contêiner:
+
+```sh
+docker exec -i NOME_DO_CONTAINER mysql -u admin db_dev < sql/catalogo-produtos-ean13.sql
+```
+
+Use a tela **Produtos** para ajustar preços e registrar o estoque real antes de vender.
+
 ## Testar
 
 ```sh
