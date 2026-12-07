@@ -7,12 +7,17 @@ import br.com.pdv.infraestrutura.ConexaoMySql;
 import br.com.pdv.infraestrutura.DiagnosticoMySql;
 import br.com.pdv.infraestrutura.HistoricoVendasJdbc;
 import br.com.pdv.infraestrutura.PdvJdbc;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.CardLayout;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.math.BigDecimal;
@@ -61,7 +66,7 @@ public final class PdvSwing {
             cabecalho.setVisible(!"Menu".equals(tela));
             layout.show(telas, tela);
         };
-        cabecalho.add(botao("Voltar ao menu", () -> navegar.accept("Menu")), BorderLayout.WEST);
+        cabecalho.add(botaoVoltar(() -> navegar.accept("Menu")), BorderLayout.WEST);
         cabecalho.add(titulo, BorderLayout.CENTER);
         cabecalho.setVisible(false);
         var menu = new MenuPainel(
@@ -106,6 +111,35 @@ public final class PdvSwing {
             int tipo = resultado.pronto() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE;
             JOptionPane.showMessageDialog(janela, resultado.mensagem(), "Conexão com o MySQL", tipo);
         });
+    }
+
+    private JButton botaoVoltar(Runnable acao) {
+        var voltar = botao(null, acao);
+        voltar.setPreferredSize(new Dimension(40, 34));
+        voltar.setForeground(new Color(22, 44, 59));
+        voltar.setToolTipText("Voltar ao menu");
+        voltar.getAccessibleContext().setAccessibleName("Voltar ao menu");
+        voltar.setIcon(new Icon() {
+            @Override public int getIconWidth() { return 20; }
+            @Override public int getIconHeight() { return 20; }
+
+            @Override
+            public void paintIcon(Component componente, Graphics grafico, int x, int y) {
+                var desenho = (Graphics2D) grafico.create();
+                try {
+                    desenho.translate(x, y);
+                    desenho.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    desenho.setColor(componente.getForeground());
+                    desenho.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    desenho.drawLine(3, 10, 17, 10);
+                    desenho.drawLine(3, 10, 10, 3);
+                    desenho.drawLine(3, 10, 10, 17);
+                } finally {
+                    desenho.dispose();
+                }
+            }
+        });
+        return voltar;
     }
 
     JButton botao(String rotulo, Runnable acao) {
