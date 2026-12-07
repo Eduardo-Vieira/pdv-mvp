@@ -1,54 +1,61 @@
 package br.com.pdv.swing;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Image;
 import java.io.File;
 import java.io.IOException;
 import java.util.prefs.Preferences;
 import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
-import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JFileChooser;
 import javax.swing.SwingConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-final class LogoMercado {
+final class LogoMercado extends JPanel {
     private static final String PREFERENCIA = "arquivoLogoMercado";
-    private static final int LARGURA_LOGO = 132;
-    private static final int ALTURA_LOGO = 42;
+    private static final int LARGURA_LOGO = 184;
+    private static final int ALTURA_LOGO = 150;
 
     private final Preferences preferencias = Preferences.userNodeForPackage(LogoMercado.class);
     private final PdvSwing janela;
-    private final JButton botao;
+    private final JLabel imagem = new JLabel("Logo do mercado", SwingConstants.CENTER);
+    private final JLabel atalho = new JLabel("F11 · Escolher logo", SwingConstants.CENTER);
 
     LogoMercado(PdvSwing janela) {
+        super(new BorderLayout(0, 8));
         this.janela = janela;
-        botao = janela.botao("Escolher logo", this::escolher);
-        botao.setPreferredSize(new Dimension(166, 72));
-        botao.setVerticalTextPosition(SwingConstants.BOTTOM);
-        botao.setHorizontalTextPosition(SwingConstants.CENTER);
-        botao.setToolTipText("Selecionar a imagem da logo do mercado");
+        setBackground(Color.WHITE);
+        setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(211, 222, 231)),
+                BorderFactory.createEmptyBorder(10, 10, 10, 10)));
+
+        imagem.setPreferredSize(new Dimension(LARGURA_LOGO, ALTURA_LOGO));
+        imagem.getAccessibleContext().setAccessibleName("Logo do mercado");
+        atalho.setForeground(new Color(69, 88, 101));
+        add(imagem, BorderLayout.CENTER);
+        add(atalho, BorderLayout.SOUTH);
 
         String caminho = preferencias.get(PREFERENCIA, "");
         if (!caminho.isBlank()) {
             try {
                 mostrarLogo(carregar(new File(caminho)));
             } catch (IllegalArgumentException e) {
-                botao.setToolTipText("Imagem anterior indisponível. Escolha a logo novamente.");
+                imagem.setToolTipText("Imagem anterior indisponível. Pressione F11 para escolher novamente.");
             }
         }
     }
 
-    JButton componente() {
-        return botao;
-    }
-
-    private void escolher() {
+    void escolher() {
         var seletor = new JFileChooser();
         seletor.setDialogTitle("Escolher logo do mercado");
         seletor.setAcceptAllFileFilterUsed(false);
         seletor.setFileFilter(new FileNameExtensionFilter("Imagens PNG e JPG", "png", "jpg", "jpeg"));
-        if (seletor.showOpenDialog(botao) == JFileChooser.APPROVE_OPTION) {
+        if (seletor.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File arquivo = seletor.getSelectedFile();
             janela.consultar(() -> carregar(arquivo), logo -> {
                 preferencias.put(PREFERENCIA, arquivo.getAbsolutePath());
@@ -59,9 +66,10 @@ final class LogoMercado {
     }
 
     private void mostrarLogo(ImageIcon logo) {
-        botao.setIcon(logo);
-        botao.setText("Alterar logo");
-        botao.setToolTipText("Alterar a logo do mercado");
+        imagem.setIcon(logo);
+        imagem.setText(null);
+        imagem.setToolTipText(null);
+        atalho.setText("F11 · Alterar logo");
     }
 
     private ImageIcon carregar(File arquivo) {
@@ -70,8 +78,8 @@ final class LogoMercado {
             if (imagem == null) {
                 throw new IllegalArgumentException("Escolha uma imagem PNG ou JPG válida.");
             }
-            double escala = Math.min(1.0, Math.min((double) LARGURA_LOGO / imagem.getWidth(),
-                    (double) ALTURA_LOGO / imagem.getHeight()));
+            double escala = Math.min((double) LARGURA_LOGO / imagem.getWidth(),
+                    (double) ALTURA_LOGO / imagem.getHeight());
             int largura = Math.max(1, (int) Math.round(imagem.getWidth() * escala));
             int altura = Math.max(1, (int) Math.round(imagem.getHeight() * escala));
             return new ImageIcon(imagem.getScaledInstance(largura, altura, Image.SCALE_SMOOTH), "Logo do mercado");

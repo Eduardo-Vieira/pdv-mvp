@@ -71,7 +71,8 @@ final class CaixaPainel extends JPanel {
         entrada.setOpaque(false);
         var marca = new JPanel(new GridBagLayout());
         marca.setOpaque(false);
-        marca.add(new LogoMercado(janela).componente());
+        var logo = new LogoMercado(janela);
+        marca.add(logo);
         entrada.add(marca, BorderLayout.WEST);
         entrada.add(montarEntrada(), BorderLayout.CENTER);
         operacao.add(entrada, BorderLayout.WEST);
@@ -96,6 +97,7 @@ final class CaixaPainel extends JPanel {
         atalho("F4", this::pagar);
         atalho("F5", this::remover);
         atalho("F7", this::cancelar);
+        atalho("F11", logo::escolher);
         addHierarchyListener(evento -> {
             if ((evento.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
                 if (isShowing()) {
