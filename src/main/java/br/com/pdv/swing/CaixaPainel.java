@@ -12,6 +12,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.HierarchyEvent;
@@ -66,7 +67,14 @@ final class CaixaPainel extends JPanel {
         add(montarCabecalho(), BorderLayout.NORTH);
         var operacao = new JPanel(new BorderLayout(14, 0));
         operacao.setOpaque(false);
-        operacao.add(montarEntrada(), BorderLayout.WEST);
+        var entrada = new JPanel(new BorderLayout(12, 0));
+        entrada.setOpaque(false);
+        var marca = new JPanel(new GridBagLayout());
+        marca.setOpaque(false);
+        marca.add(new LogoMercado(janela).componente());
+        entrada.add(marca, BorderLayout.WEST);
+        entrada.add(montarEntrada(), BorderLayout.CENTER);
+        operacao.add(entrada, BorderLayout.WEST);
         operacao.add(montarItens(), BorderLayout.CENTER);
         add(operacao, BorderLayout.CENTER);
         add(montarRodape(), BorderLayout.SOUTH);
@@ -106,7 +114,7 @@ final class CaixaPainel extends JPanel {
     }
 
     private JPanel montarCabecalho() {
-        var painel = new JPanel(new BorderLayout(12, 8));
+        var painel = new JPanel(new BorderLayout(0, 8));
         painel.setOpaque(false);
         painel.add(horario, BorderLayout.NORTH);
         horario.setHorizontalAlignment(SwingConstants.RIGHT);
@@ -115,7 +123,6 @@ final class CaixaPainel extends JPanel {
         ultimoProduto.setOpaque(true);
         ultimoProduto.setBackground(FUNDO_PAGAMENTO);
         ultimoProduto.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
-        painel.add(new LogoMercado(janela).componente(), BorderLayout.WEST);
         painel.add(ultimoProduto, BorderLayout.CENTER);
         return painel;
     }
